@@ -1,0 +1,1487 @@
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>芯谷科技 2026 智能报价助手</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <style>
+    :root {
+      color-scheme: light;
+    }
+    body {
+      font-family: "Inter", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", system-ui, -apple-system, sans-serif;
+      background-color: #f4f6fa;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .scrollbar-thin::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .scrollbar-thin::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .scrollbar-thin::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    .scrollbar-none::-webkit-scrollbar {
+      display: none;
+    }
+    .scrollbar-none {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-in-up {
+      animation: fadeSlideUp 0.2s ease-out;
+    }
+    @media print {
+      .no-print { display: none !important; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Header -->
+  <header class="bg-slate-900 text-white sticky top-0 z-30 shadow-md no-print">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shrink-0 shadow-sm">
+          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <rect x="7" y="7" width="10" height="10" rx="2"></rect>
+            <path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"></path>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">芯谷科技 · 智能报价助手</h1>
+            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-blue-500/20 text-blue-200 border border-blue-400/30">2026 标准版</span>
+          </div>
+          <p class="text-[11px] text-slate-400 truncate">成品 455 款 · 芯片(管芯) 110 款 · 多封装与多客户类别实时报价</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <!-- Main Sheet Switcher -->
+        <div class="inline-flex rounded-lg bg-slate-800 p-1 border border-slate-700/80" role="tablist">
+          <button id="tab-finished" type="button" onclick="setActiveTab('finished')" class="px-3 py-1.5 text-xs sm:text-sm font-medium rounded-md transition-all bg-blue-600 text-white shadow-sm">
+            成品报价 <span class="opacity-80 text-[11px]">(455)</span>
+          </button>
+          <button id="tab-wafer" type="button" onclick="setActiveTab('wafer')" class="px-3 py-1.5 text-xs sm:text-sm font-medium rounded-md transition-all text-slate-300 hover:text-white">
+            芯片/管芯 <span class="opacity-80 text-[11px]">(110)</span>
+          </button>
+        </div>
+
+        <button type="button" onclick="openPolicyModal()" class="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-medium transition-colors" title="查看价格管理说明">
+          <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="10"></circle>
+            <path d="M12 16v-4M12 8h.01"></path>
+          </svg>
+          <span class="hidden md:inline">报价说明</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-[1440px] w-full mx-auto px-3 sm:px-6 py-4 sm:py-5 pb-24 lg:pb-8">
+    <div class="flex flex-col lg:flex-row gap-5 items-start">
+
+      <!-- Left Column: Controls & Product Table -->
+      <section class="w-full lg:flex-1 min-w-0 space-y-4">
+
+        <!-- Customer Tier & Pricing Mode Card -->
+        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 space-y-3.5">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <!-- Customer Tier Switcher -->
+            <div class="space-y-1.5">
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">客户类别报价档位</span>
+                <span id="tier-hint-badge" class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">标准价（RMB 含税）</span>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <button id="tier-agent" type="button" onclick="setCustomerTier('agent')" class="px-3.5 py-2 rounded-xl text-sm font-semibold border transition-all flex items-center gap-1.5">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+                  <span>代理商</span>
+                </button>
+                <button id="tier-factory" type="button" onclick="setCustomerTier('factory')" class="px-3.5 py-2 rounded-xl text-sm font-semibold border transition-all flex items-center gap-1.5">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M2 20a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8l-7 5V8l-7 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"></path></svg>
+                  <span>终端工厂</span>
+                </button>
+                <button id="tier-custom" type="button" onclick="setCustomerTier('custom')" class="px-3.5 py-2 rounded-xl text-sm font-semibold border transition-all flex items-center gap-1.5">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="4" y1="21" x2="4" y2="14"></line><line x1="4" y1="10" x2="4" y2="3"></line><line x1="12" y1="21" x2="12" y2="12"></line><line x1="12" y1="8" x2="12" y2="3"></line><line x1="20" y1="21" x2="20" y2="16"></line><line x1="20" y1="12" x2="20" y2="3"></line><line x1="1" y1="14" x2="7" y2="14"></line><line x1="9" y1="8" x2="15" y2="8"></line><line x1="17" y1="16" x2="23" y2="16"></line></svg>
+                  <span>自定义折扣/加点</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Tax Display Toggle -->
+            <div class="flex items-center justify-between md:justify-end gap-3 pt-2 md:pt-0 border-t md:border-t-0 border-slate-100">
+              <div class="text-right">
+                <div class="text-[11px] font-medium text-slate-500">税率显示</div>
+                <div class="inline-flex mt-1 rounded-lg bg-slate-100 p-0.5 border border-slate-200/80">
+                  <button id="tax-incl" type="button" onclick="setTaxMode('incl')" class="px-2.5 py-1 text-xs font-medium rounded-md transition-all">含税价</button>
+                  <button id="tax-excl" type="button" onclick="setTaxMode('excl')" class="px-2.5 py-1 text-xs font-medium rounded-md transition-all">未税参考(÷1.13)</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Custom Factor Panel (Visible when tier === 'custom') -->
+          <div id="custom-panel" class="hidden rounded-xl bg-amber-50/70 border border-amber-200/80 p-3 flex-col sm:flex-row sm:items-center gap-3 animate-in-up">
+            <div id="custom-base-wrapper" class="flex items-center gap-2 shrink-0">
+              <span class="text-xs font-medium text-amber-900">基准价:</span>
+              <select id="custom-base-select" onchange="setCustomBase(this.value)" class="text-xs font-medium bg-white border border-amber-300 rounded-lg px-2 py-1.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-400">
+                <option value="agent">代理商标准价</option>
+                <option value="factory">终端工厂标准价</option>
+              </select>
+            </div>
+            <div class="flex items-center gap-2.5 flex-1 min-w-0">
+              <span class="text-xs font-medium text-amber-900 shrink-0">系数:</span>
+              <input id="custom-factor-range" type="range" min="70" max="140" step="1" value="100" oninput="setCustomFactor(this.value)" class="flex-1 accent-amber-600 h-2 cursor-pointer" />
+              <div class="flex items-center bg-white border border-amber-300 rounded-lg overflow-hidden shrink-0">
+                <input id="custom-factor-input" type="number" min="10" max="300" step="0.5" value="100" oninput="setCustomFactor(this.value)" class="w-16 text-xs font-bold text-center py-1.5 text-slate-900 focus:outline-none tabular-nums" />
+                <span class="px-1.5 text-xs text-slate-500 bg-slate-50 border-l border-amber-200">%</span>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 flex-wrap shrink-0">
+              <button type="button" onclick="setCustomFactor(90)" class="px-2 py-1 rounded-md text-[11px] font-medium bg-white hover:bg-amber-100 border border-amber-200 text-amber-900">9折</button>
+              <button type="button" onclick="setCustomFactor(95)" class="px-2 py-1 rounded-md text-[11px] font-medium bg-white hover:bg-amber-100 border border-amber-200 text-amber-900">95折</button>
+              <button type="button" onclick="setCustomFactor(105)" class="px-2 py-1 rounded-md text-[11px] font-medium bg-white hover:bg-amber-100 border border-amber-200 text-amber-900">+5%</button>
+              <button type="button" onclick="setCustomFactor(110)" class="px-2 py-1 rounded-md text-[11px] font-medium bg-white hover:bg-amber-100 border border-amber-200 text-amber-900">+10%</button>
+              <button type="button" onclick="setCustomFactor(100)" class="px-2 py-1 rounded-md text-[11px] font-medium bg-white hover:bg-slate-100 border border-slate-200 text-slate-600">重置</button>
+            </div>
+          </div>
+
+          <!-- Search & Dropdown Filters -->
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 pt-1">
+            <div class="sm:col-span-5 relative">
+              <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+              <input id="search-input" type="text" placeholder="搜索产品型号、封装、芯片号或备注 (如 78L05, SOT89, 新增)..." oninput="setSearchQuery(this.value)" class="w-full pl-9 pr-8 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all" />
+              <button id="search-clear" type="button" onclick="clearSearch()" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-0.5">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+              </button>
+            </div>
+
+            <div id="exact-pkg-wrapper" class="sm:col-span-4">
+              <select id="pkg-exact-select" onchange="setPkgExact(this.value)" class="w-full py-2 px-3 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-700 font-medium">
+                <option value="ALL">全部精确封装</option>
+              </select>
+            </div>
+
+            <div id="sort-wrapper" class="sm:col-span-3">
+              <select id="sort-select" onchange="setSortBy(this.value)" class="w-full py-2 px-3 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-700">
+                <option value="default">排序：原表顺序</option>
+                <option value="name_asc">排序：型号 A → Z</option>
+                <option value="price_asc">排序：单价从低到高</option>
+                <option value="price_desc">排序：单价从高到低</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Package Family Chips (Finished Products only) -->
+          <div id="pkg-family-bar" class="space-y-2 pt-1">
+            <div class="flex items-center sm:flex-wrap gap-1.5 overflow-x-auto scrollbar-none pb-0.5" id="pkg-family-chips"></div>
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div class="flex flex-wrap items-center gap-3">
+                <label class="inline-flex items-center gap-1.5 cursor-pointer select-none text-slate-600 hover:text-slate-900">
+                  <input id="toggle-multi-pkg" type="checkbox" onchange="setOnlyMultiPkg(this.checked)" class="rounded border-slate-300 text-blue-600 focus:ring-blue-500" />
+                  <span>仅看多封装型号 <span class="text-slate-400">(76款)</span></span>
+                </label>
+                <label class="inline-flex items-center gap-1.5 cursor-pointer select-none text-slate-600 hover:text-slate-900">
+                  <input id="toggle-new-note" type="checkbox" onchange="setOnlyNewNote(this.checked)" class="rounded border-slate-300 text-blue-600 focus:ring-blue-500" />
+                  <span>仅看新增备注</span>
+                </label>
+              </div>
+              <div class="flex items-center gap-2">
+                <span id="result-count" class="text-slate-500 tabular-nums">共 455 条</span>
+                <button type="button" onclick="resetFilters()" class="text-blue-600 hover:text-blue-800 font-medium">重置筛选</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Wafer Filter Meta Row (Wafer only) -->
+          <div id="wafer-meta-bar" class="hidden flex-wrap items-center justify-between gap-2 text-xs pt-1">
+            <label class="inline-flex items-center gap-1.5 cursor-pointer select-none text-slate-600 hover:text-slate-900">
+              <input id="toggle-wafer-new" type="checkbox" onchange="setOnlyNewNote(this.checked)" class="rounded border-slate-300 text-blue-600 focus:ring-blue-500" />
+              <span>仅看新增备注</span>
+            </label>
+            <div class="flex items-center gap-2">
+              <span class="text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full">提示：同品种成品/芯片需求时，以成品销售为主</span>
+              <span id="wafer-result-count" class="text-slate-500 tabular-nums">共 110 条</span>
+              <button type="button" onclick="resetFilters()" class="text-blue-600 hover:text-blue-800 font-medium">重置筛选</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Product List Card -->
+        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+          <!-- Desktop Table View -->
+          <div class="hidden md:block overflow-x-auto scrollbar-thin">
+            <table class="w-full text-left border-collapse">
+              <thead id="table-head" class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase tracking-wider sticky top-0"></thead>
+              <tbody id="table-body" class="divide-y divide-slate-100 text-sm"></tbody>
+            </table>
+          </div>
+
+          <!-- Mobile Card View -->
+          <div id="mobile-list" class="md:hidden divide-y divide-slate-100"></div>
+
+          <!-- Empty State -->
+          <div id="empty-state" class="hidden py-14 px-4 text-center">
+            <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+            </div>
+            <p class="text-sm font-medium text-slate-700">没有找到匹配的型号或封装</p>
+            <p class="text-xs text-slate-400 mt-1">试试缩短关键词或切换封装筛选条件</p>
+            <button type="button" onclick="resetFilters()" class="mt-3 px-4 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-medium hover:bg-blue-700">清除全部筛选</button>
+          </div>
+
+          <!-- Pagination Bar -->
+          <div id="pagination-bar" class="border-t border-slate-100 bg-slate-50/70 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+            <span id="page-info" class="tabular-nums">显示第 1 - 50 条</span>
+            <div class="flex items-center gap-1.5">
+              <button id="btn-prev-page" type="button" onclick="changePage(-1)" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed font-medium">上一页</button>
+              <span id="page-num" class="px-2 font-semibold text-slate-800 tabular-nums">1 / 10</span>
+              <button id="btn-next-page" type="button" onclick="changePage(1)" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed font-medium">下一页</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Column: Sticky Quote Cart Panel (Desktop) -->
+      <aside class="hidden lg:flex flex-col w-[390px] xl:w-[420px] shrink-0 sticky top-[76px] max-h-[calc(100vh-96px)] bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+        <div id="desktop-cart-root" class="flex flex-col h-full max-h-[calc(100vh-96px)]"></div>
+      </aside>
+
+    </div>
+  </main>
+
+  <!-- Mobile Bottom Sticky Cart Bar -->
+  <div class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-slate-900/95 backdrop-blur border-t border-slate-700 px-4 py-2.5 text-white shadow-2xl no-print">
+    <div class="flex items-center justify-between gap-3">
+      <button type="button" onclick="openMobileCart()" class="flex items-center gap-3 flex-1 min-w-0 text-left">
+        <div class="relative w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
+          <span id="mobile-cart-badge" class="absolute -top-1.5 -right-1.5 min-w-[20px] h-5 px-1 rounded-full bg-amber-400 text-slate-950 text-[11px] font-bold flex items-center justify-center tabular-nums">0</span>
+        </div>
+        <div class="min-w-0">
+          <div class="text-xs text-slate-300 truncate" id="mobile-cart-tier">代理商 · 含税</div>
+          <div class="text-base font-bold tabular-nums" id="mobile-cart-total">¥0.00</div>
+        </div>
+      </button>
+      <div class="flex items-center gap-2 shrink-0">
+        <button type="button" onclick="openMobileCart()" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-sm font-semibold">查看报价单</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mobile Cart Drawer -->
+  <div id="mobile-cart-modal" class="hidden fixed inset-0 z-50 lg:hidden">
+    <div class="absolute inset-0 bg-slate-900/60 backdrop-blur-xs" onclick="closeMobileCart()"></div>
+    <div class="absolute inset-x-0 bottom-0 max-h-[88vh] bg-white rounded-t-3xl shadow-2xl flex flex-col overflow-hidden animate-in-up">
+      <div id="mobile-cart-root" class="flex flex-col max-h-[88vh]"></div>
+    </div>
+  </div>
+
+  <!-- Multi-Package Comparison Modal -->
+  <div id="compare-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div class="absolute inset-0 bg-slate-900/60 backdrop-blur-xs" onclick="closeCompareModal()"></div>
+    <div class="relative bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-2xl w-full max-h-[85vh] flex flex-col overflow-hidden animate-in-up">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-3 bg-slate-50">
+        <div>
+          <h3 id="compare-title" class="text-base font-bold text-slate-900">同型号多封装报价对比</h3>
+          <p class="text-xs text-slate-500 mt-0.5">横向比较同一产品在不同封装形式下的含税/未税价格</p>
+        </div>
+        <button type="button" onclick="closeCompareModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/70">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+      <div id="compare-body" class="p-4 sm:p-5 overflow-y-auto scrollbar-thin space-y-3"></div>
+    </div>
+  </div>
+
+  <!-- Policy Modal -->
+  <div id="policy-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div class="absolute inset-0 bg-slate-900/60 backdrop-blur-xs" onclick="closePolicyModal()"></div>
+    <div class="relative bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-lg w-full overflow-hidden animate-in-up">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-900 text-white">
+        <div class="flex items-center gap-2">
+          <svg class="w-5 h-5 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4M12 8h.01"></path></svg>
+          <h3 class="text-base font-bold">芯谷科技价格表说明</h3>
+        </div>
+        <button type="button" onclick="closePolicyModal()" class="p-1 rounded-lg text-slate-400 hover:text-white">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+      <div class="p-5 space-y-3 text-sm text-slate-700 leading-relaxed">
+        <div class="flex gap-2.5"><span class="w-5 h-5 rounded-full bg-blue-100 text-blue-700 font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">1</span><p>以上标准价是基准价格，最低价格按芯谷价格制度的不同权限进行调整，价格低于权限须按照流程审批。</p></div>
+        <div class="flex gap-2.5"><span class="w-5 h-5 rounded-full bg-blue-100 text-blue-700 font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">2</span><p>授权人应参考市场和友商价格，争取高于此标准价报价。</p></div>
+        <div class="flex gap-2.5"><span class="w-5 h-5 rounded-full bg-blue-100 text-blue-700 font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">3</span><p>此表以外产品需有公司书面价格表后才可报价并接单。</p></div>
+        <div class="flex gap-2.5"><span class="w-5 h-5 rounded-full bg-blue-100 text-blue-700 font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">4</span><p>公司根据市场变化调整产品价格，以书面发布为准，并在新订单中执行（另有规定除外）。</p></div>
+        <div class="flex gap-2.5"><span class="w-5 h-5 rounded-full bg-amber-100 text-amber-800 font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">5</span><p class="font-medium text-slate-900">同品种成品/芯片需求时，以成品销售为主。</p></div>
+        <div class="mt-4 pt-3 border-t border-slate-100 text-xs text-slate-500">
+          数据来源：《芯谷科技标准价格表2026.xls》（成品 455 条，芯片/管芯 110 条，货币单位 RMB 含税）。“未税参考”按 13% 增值税倒推（÷1.13），仅供快速估算。
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Clear Cart Confirm Modal -->
+  <div id="confirm-clear-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div class="absolute inset-0 bg-slate-900/60 backdrop-blur-xs" onclick="closeClearModal()"></div>
+    <div class="relative bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-sm w-full p-5 space-y-4 animate-in-up">
+      <div class="flex items-start gap-3">
+        <div class="w-10 h-10 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6m5 0V4a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v2"></path></svg>
+        </div>
+        <div>
+          <h3 class="text-base font-bold text-slate-900">确认清空报价单？</h3>
+          <p class="text-xs text-slate-500 mt-1">当前已添加的报价明细将被移除（客户信息会保留）。</p>
+        </div>
+      </div>
+      <div class="flex items-center justify-end gap-2">
+        <button type="button" onclick="closeClearModal()" class="px-4 py-2 rounded-xl text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700">取消</button>
+        <button type="button" onclick="confirmClearCart()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white">确认清空</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-[60] px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs sm:text-sm font-medium shadow-xl flex items-center gap-2 pointer-events-none">
+    <svg class="w-4 h-4 text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg>
+    <span id="toast-msg">已复制</span>
+  </div>
+
+  <script>
+    const RAW_DATA = {"products":[{"id":"P001","name":"1G04","pkg":"SOT23-5","agent":0.124,"factory":0.1488,"note":"250724新增"},{"id":"P002","name":"2076M","pkg":"SOP8","agent":0.944,"factory":1.1328,"note":"230417新增"},{"id":"P003","name":"74HC4052","pkg":"SOP16","agent":0.304,"factory":0.3648,"note":"250616新增"},{"id":"P004","name":"74HC4052T","pkg":"TSSOP16","agent":0.4,"factory":0.48,"note":"250616新增"},{"id":"P005","name":"78DXX","pkg":"TO252","agent":0.3,"factory":0.36,"note":""},{"id":"P006","name":"78H06","pkg":"SOT89","agent":0.184,"factory":0.2208,"note":""},{"id":"P007","name":"78L05","pkg":"SOT89","agent":0.134,"factory":0.1608,"note":""},{"id":"P008","name":"78L05","pkg":"TO92","agent":0.11,"factory":0.132,"note":""},{"id":"P009","name":"78L06","pkg":"SOT89","agent":0.134,"factory":0.1608,"note":"230329新增"},{"id":"P010","name":"78L06","pkg":"TO92","agent":0.11,"factory":0.132,"note":"230329新增"},{"id":"P011","name":"78L08","pkg":"SOT89","agent":0.134,"factory":0.1608,"note":"230329新增"},{"id":"P012","name":"78L08","pkg":"TO92","agent":0.11,"factory":0.132,"note":"230329新增"},{"id":"P013","name":"78L09","pkg":"SOT89","agent":0.134,"factory":0.1608,"note":"230329新增"},{"id":"P014","name":"78L09","pkg":"TO92","agent":0.11,"factory":0.132,"note":"230329新增"},{"id":"P015","name":"78L12","pkg":"SOT89","agent":0.134,"factory":0.1608,"note":"230329新增"},{"id":"P016","name":"78L12","pkg":"TO92","agent":0.11,"factory":0.132,"note":"230329新增"},{"id":"P017","name":"78L15","pkg":"SOT89","agent":0.134,"factory":0.1608,"note":"230329新增"},{"id":"P018","name":"78L15","pkg":"TO92","agent":0.11,"factory":0.132,"note":"230329新增"},{"id":"P019","name":"78L33","pkg":"TO92","agent":0.13,"factory":0.156,"note":""},{"id":"P020","name":"78L33","pkg":"SOT89","agent":0.14,"factory":0.168,"note":""},{"id":"P021","name":"78L33","pkg":"SOP8","agent":0.16,"factory":0.192,"note":"231219新增"},{"id":"P022","name":"78M05","pkg":"TO252","agent":0.3,"factory":0.36,"note":""},{"id":"P023","name":"78M06","pkg":"TO252","agent":0.3,"factory":0.36,"note":""},{"id":"P024","name":"78M08","pkg":"TO252","agent":0.3,"factory":0.36,"note":""},{"id":"P025","name":"78M12","pkg":"TO252","agent":0.3,"factory":0.36,"note":""},{"id":"P026","name":"78M15","pkg":"TO252","agent":0.3,"factory":0.36,"note":""},{"id":"P027","name":"78S05M","pkg":"SOT89","agent":0.154,"factory":0.1848,"note":""},{"id":"P028","name":"78S06M","pkg":"SOT89","agent":0.154,"factory":0.1848,"note":""},{"id":"P029","name":"78S08M","pkg":"SOT89","agent":0.154,"factory":0.1848,"note":""},{"id":"P030","name":"78S09M","pkg":"SOT89","agent":0.154,"factory":0.1848,"note":"230329新增"},{"id":"P031","name":"78S12M","pkg":"SOT89","agent":0.154,"factory":0.1848,"note":"230329新增"},{"id":"P032","name":"78S15M","pkg":"SOT89","agent":0.154,"factory":0.1848,"note":"230329新增"},{"id":"P033","name":"78S33M","pkg":"SOT89","agent":0.154,"factory":0.1848,"note":""},{"id":"P034","name":"79L05/W79L05","pkg":"TO92/SOT-89","agent":0.15,"factory":0.18,"note":"230306新增"},{"id":"P035","name":"79M05","pkg":"TO252","agent":0.35,"factory":0.42,"note":"230306新增"},{"id":"P036","name":"79M09","pkg":"TO252","agent":0.35,"factory":0.42,"note":"230306新增"},{"id":"P037","name":"79M12","pkg":"TO252","agent":0.35,"factory":0.42,"note":"230306新增"},{"id":"P038","name":"79M15","pkg":"TO252","agent":0.35,"factory":0.42,"note":"230306新增"},{"id":"P039","name":"A1186N","pkg":"SIP9","agent":0.8,"factory":0.96,"note":"250820新增"},{"id":"P040","name":"B494","pkg":"DIP16","agent":0.73,"factory":0.876,"note":""},{"id":"P041","name":"BA6208/D6208小管芯","pkg":"SOP8","agent":0.144,"factory":0.1728,"note":""},{"id":"P042","name":"C1237HA","pkg":"SIP8","agent":1.2,"factory":1.44,"note":""},{"id":"P043","name":"CD4147","pkg":"DIP16","agent":0.63,"factory":0.756,"note":"230306新增"},{"id":"P044","name":"D02","pkg":"SOT23/TO92S","agent":0.284,"factory":0.3408,"note":"230417新增"},{"id":"P045","name":"D1084-XX","pkg":"TO263-3/TO220-3","agent":0.7,"factory":0.84,"note":"240516新增"},{"id":"P046","name":"D1084-XX","pkg":"TO252-3","agent":0.45,"factory":0.54,"note":"240516新增"},{"id":"P047","name":"D1085-XX","pkg":"TO252","agent":0.4,"factory":0.48,"note":"230614新增"},{"id":"P048","name":"D1117","pkg":"SOT223","agent":0.16,"factory":0.192,"note":""},{"id":"P049","name":"D1117","pkg":"TO252","agent":0.25,"factory":0.3,"note":""},{"id":"P050","name":"D1117(D133AL）","pkg":"SOT89","agent":0.12,"factory":0.144,"note":"230719新增"},{"id":"P051","name":"D1117T","pkg":"TO220","agent":0.5,"factory":0.6,"note":"250724新增"},{"id":"P052","name":"D1122","pkg":"SOT223","agent":0.16,"factory":0.192,"note":""},{"id":"P053","name":"D1235","pkg":"DIP16","agent":1.33,"factory":1.596,"note":""},{"id":"P054","name":"D1302","pkg":"SOP8","agent":0.3,"factory":0.36,"note":""},{"id":"P055","name":"D1307","pkg":"DIP8","agent":0.41,"factory":0.492,"note":"251030新增"},{"id":"P056","name":"D1307F","pkg":"SOP8","agent":0.3,"factory":0.36,"note":"251030新增"},{"id":"P057","name":"D1308","pkg":"SOP8","agent":0.404,"factory":0.4848,"note":"240507新增"},{"id":"P058","name":"D1308","pkg":"DIP8","agent":0.46,"factory":0.552,"note":"240507新增"},{"id":"P059","name":"D1380","pkg":"DIP8","agent":0.48,"factory":0.576,"note":""},{"id":"P060","name":"D1381/HT1381","pkg":"SOP8","agent":0.45,"factory":0.54,"note":""},{"id":"P061","name":"D1403","pkg":"SIP9","agent":0.8,"factory":0.96,"note":"230724新增"},{"id":"P062","name":"D1507","pkg":"TO252-5","agent":0.69,"factory":0.828,"note":"230505新增"},{"id":"P063","name":"D1509","pkg":"SOP8","agent":0.55,"factory":0.66,"note":""},{"id":"P064","name":"D1509","pkg":"ESOP8","agent":0.56,"factory":0.672,"note":"230511新增"},{"id":"P065","name":"D1517AT","pkg":"TSSOP20","agent":1.4,"factory":1.68,"note":"251208新增"},{"id":"P066","name":"D1517P","pkg":"DIP18","agent":1.5,"factory":1.8,"note":""},{"id":"P067","name":"D1521/2/3/4","pkg":"SOT23-6","agent":0.214,"factory":0.2568,"note":""},{"id":"P068","name":"D1522","pkg":"SOP8","agent":0.254,"factory":0.3048,"note":""},{"id":"P069","name":"D1527","pkg":"SOP8","agent":0.254,"factory":0.3048,"note":""},{"id":"P070","name":"D1531","pkg":"SOP8","agent":0.244,"factory":0.2928,"note":""},{"id":"P071","name":"D1542","pkg":"SOT23-6","agent":0.214,"factory":0.2568,"note":"251030新增"},{"id":"P072","name":"D1671","pkg":"SOT23-6","agent":0.204,"factory":0.2448,"note":""},{"id":"P073","name":"D1675","pkg":"SOT23-6","agent":0.204,"factory":0.2448,"note":""},{"id":"P074","name":"D1721","pkg":"SOP16","agent":1.624,"factory":1.9488,"note":""},{"id":"P075","name":"D1800","pkg":"SOP24","agent":1.37,"factory":1.644,"note":"231214新增"},{"id":"P076","name":"D2010","pkg":"SOP16","agent":2.024,"factory":2.4288,"note":""},{"id":"P077","name":"D2010","pkg":"DIP16","agent":2.08,"factory":2.496,"note":""},{"id":"P078","name":"D2025","pkg":"DIP16","agent":0.73,"factory":0.876,"note":""},{"id":"P079","name":"D2025B","pkg":"HDIP12","agent":0.72,"factory":0.864,"note":""},{"id":"P080","name":"D2025BH","pkg":"HDIP12","agent":0.77,"factory":0.924,"note":""},{"id":"P081","name":"D2025H","pkg":"DIP16","agent":0.78,"factory":0.936,"note":""},{"id":"P082","name":"D2038","pkg":"DIP18","agent":1.4,"factory":1.68,"note":"250506新增"},{"id":"P083","name":"D2038F","pkg":"SOP18","agent":1.27,"factory":1.524,"note":"250506新增"},{"id":"P084","name":"D2068","pkg":"SOP24","agent":1.77,"factory":2.124,"note":""},{"id":"P085","name":"D2092","pkg":"SDIP24","agent":1.5,"factory":1.8,"note":""},{"id":"P086","name":"D2103C","pkg":"SOP8","agent":0.314,"factory":0.3768,"note":"250724新增"},{"id":"P087","name":"D2104M","pkg":"SOP8","agent":0.424,"factory":0.5088,"note":"250506新增"},{"id":"P088","name":"D2106C","pkg":"SOP8","agent":0.37,"factory":0.444,"note":"250417新增"},{"id":"P089","name":"D2107","pkg":"SOT23-5","agent":0.25,"factory":0.3,"note":""},{"id":"P090","name":"D211F","pkg":"SOP16","agent":3.024,"factory":3.6288,"note":""},{"id":"P091","name":"D2171","pkg":"TO263-5L,TO220-5","agent":2.1,"factory":2.52,"note":""},{"id":"P092","name":"D2181C","pkg":"SOP8","agent":0.744,"factory":0.8928,"note":"250528新增"},{"id":"P093","name":"D2203-XX","pkg":"SOT89","agent":0.164,"factory":0.1968,"note":"250311新增"},{"id":"P094","name":"D2203-XX","pkg":"SOT23-3","agent":0.144,"factory":0.1728,"note":"250311新增"},{"id":"P095","name":"D2212","pkg":"SIP9","agent":0.68,"factory":0.816,"note":"251224新增"},{"id":"P096","name":"D2258","pkg":"SOP20","agent":1.35,"factory":1.62,"note":""},{"id":"P097","name":"D2267","pkg":"sop8","agent":0.694,"factory":0.8328,"note":""},{"id":"P098","name":"D2284","pkg":"SIP9","agent":0.8,"factory":0.96,"note":""},{"id":"P099","name":"D2284","pkg":"SOP14","agent":0.33,"factory":0.396,"note":""},{"id":"P100","name":"D2308F","pkg":"SOP8","agent":0.4,"factory":0.48,"note":""},{"id":"P101","name":"D2402","pkg":"DIP8","agent":0.34,"factory":0.408,"note":"240605新增"},{"id":"P102","name":"D2502","pkg":"SOP8","agent":0.594,"factory":0.7128,"note":"240416新增"},{"id":"P103","name":"D2503","pkg":"SOP8","agent":0.594,"factory":0.7128,"note":"240416新增"},{"id":"P104","name":"D2504","pkg":"ESOP8","agent":0.54,"factory":0.648,"note":""},{"id":"P105","name":"D2512","pkg":"SOP8","agent":0.314,"factory":0.3768,"note":""},{"id":"P106","name":"D2538","pkg":"SOP8","agent":0.45,"factory":0.54,"note":"230524新增"},{"id":"P107","name":"D2538","pkg":"SOT23-6","agent":0.454,"factory":0.5448,"note":"230524新增"},{"id":"P108","name":"D2545F","pkg":"SOP8","agent":0.224,"factory":0.2688,"note":"250724新增"},{"id":"P109","name":"D2568","pkg":"SOP8","agent":0.394,"factory":0.4728,"note":"231018新增"},{"id":"P110","name":"D2568","pkg":"DIP8","agent":0.48,"factory":0.576,"note":"231018新增"},{"id":"P111","name":"D2575-XX","pkg":"TO263-5L,TO220-5","agent":0.79,"factory":0.948,"note":"240519新增"},{"id":"P112","name":"D2576","pkg":"TO263-5L,TO220-5","agent":0.79,"factory":0.948,"note":""},{"id":"P113","name":"D2576DM","pkg":"ESOP8","agent":0.57,"factory":0.684,"note":"230321新增"},{"id":"P114","name":"D2576HV","pkg":"TO263-5L,TO220-5","agent":1.7,"factory":2.04,"note":""},{"id":"P115","name":"D2576HV","pkg":"TO263-5L,TO220-5","agent":1.7,"factory":2.04,"note":""},{"id":"P116","name":"D2577","pkg":"TO263-5L,TO220-5","agent":2.1,"factory":2.52,"note":""},{"id":"P117","name":"D258","pkg":"SOP8","agent":0.24,"factory":0.288,"note":""},{"id":"P118","name":"D2587A","pkg":"TO263-5L,TO220-5","agent":2.6,"factory":3.12,"note":"240912新增"},{"id":"P119","name":"D2596","pkg":"TO263-5L,TO220-5","agent":0.8,"factory":0.96,"note":""},{"id":"P120","name":"D2596DF","pkg":"SOP8","agent":0.59,"factory":0.708,"note":""},{"id":"P121","name":"D2596HV","pkg":"TO263-5L,TO220-5","agent":1.7,"factory":2.04,"note":""},{"id":"P122","name":"D2631","pkg":"TO263-5L,TO220-5","agent":1.5,"factory":1.8,"note":"240621新增"},{"id":"P123","name":"D2632","pkg":"TO263-5L,TO220-5","agent":1.5,"factory":1.8,"note":""},{"id":"P124","name":"D2632A","pkg":"TO263-5L,TO220-5","agent":1.3,"factory":1.56,"note":""},{"id":"P125","name":"D2652","pkg":"TO263/TO220","agent":2.6,"factory":3.12,"note":""},{"id":"P126","name":"D2668","pkg":"ESOP16","agent":1.33,"factory":1.596,"note":""},{"id":"P127","name":"D2674-XX","pkg":"SOP8","agent":0.504,"factory":0.6048,"note":"240902新增"},{"id":"P128","name":"D2675-XX","pkg":"SOP8","agent":0.504,"factory":0.6048,"note":"240902新增"},{"id":"P129","name":"D2761","pkg":"SSOP10","agent":1.0,"factory":1.2,"note":""},{"id":"P130","name":"D2761","pkg":"MSOP10","agent":1.0,"factory":1.2,"note":"230131新增"},{"id":"P131","name":"D2761T","pkg":"TSSOP14","agent":1.08,"factory":1.296,"note":"240509新增"},{"id":"P132","name":"D2822M","pkg":"DIP8","agent":0.36,"factory":0.432,"note":"230417新增"},{"id":"P133","name":"D2822M","pkg":"SOP8","agent":0.304,"factory":0.3648,"note":""},{"id":"P134","name":"D2822ML","pkg":"SOP8","agent":0.274,"factory":0.3288,"note":""},{"id":"P135","name":"D2822N","pkg":"DIP8","agent":0.44,"factory":0.528,"note":""},{"id":"P136","name":"D2822N","pkg":"SOP8","agent":0.344,"factory":0.4128,"note":"240704新增"},{"id":"P137","name":"D2902","pkg":"SOP14","agent":0.28,"factory":0.336,"note":""},{"id":"P138","name":"D2902","pkg":"DIP14","agent":0.4,"factory":0.48,"note":""},{"id":"P139","name":"D2904","pkg":"DIP8","agent":0.29,"factory":0.348,"note":"251030新增"},{"id":"P140","name":"D2904","pkg":"SOP8","agent":0.214,"factory":0.2568,"note":"240401新增"},{"id":"P141","name":"D2904","pkg":"TSSOP8","agent":0.308,"factory":0.3696,"note":"240401新增"},{"id":"P142","name":"D29152","pkg":"TO263-5L,TO220-5","agent":1.1,"factory":1.32,"note":"230915新增"},{"id":"P143","name":"D29152","pkg":"TO252-5L","agent":0.94,"factory":1.128,"note":"230915新增"},{"id":"P144","name":"D2940","pkg":"TO220","agent":0.81,"factory":0.972,"note":""},{"id":"P145","name":"D2940","pkg":"TO252","agent":0.59,"factory":0.708,"note":"251224新增"},{"id":"P146","name":"D2940","pkg":"TO263-3","agent":0.83,"factory":0.996,"note":"230817新增"},{"id":"P147","name":"D2940","pkg":"SOT223","agent":0.59,"factory":0.708,"note":""},{"id":"P148","name":"D2950","pkg":"SOP8","agent":0.374,"factory":0.4488,"note":""},{"id":"P149","name":"D2950","pkg":"TO92","agent":0.26,"factory":0.312,"note":"230529新增"},{"id":"P150","name":"D2950","pkg":"TO252","agent":0.39,"factory":0.468,"note":"241127新增"},{"id":"P151","name":"D2985","pkg":"SOT23-5","agent":0.234,"factory":0.2808,"note":""},{"id":"P152","name":"D3085","pkg":"SOP8","agent":0.4,"factory":0.48,"note":"230627新增"},{"id":"P153","name":"D31136","pkg":"TSSOP16","agent":0.85,"factory":1.02,"note":""},{"id":"P154","name":"D3121","pkg":"SOP8","agent":0.844,"factory":1.0128,"note":""},{"id":"P155","name":"D317","pkg":"TO220","agent":0.66,"factory":0.792,"note":""},{"id":"P156","name":"D317","pkg":"TO252","agent":0.44,"factory":0.528,"note":"231102新增"},{"id":"P157","name":"D317","pkg":"TO220","agent":0.66,"factory":0.792,"note":""},{"id":"P158","name":"D317","pkg":"SOT223","agent":0.39,"factory":0.468,"note":"240109新增"},{"id":"P159","name":"D317H","pkg":"TO220","agent":0.76,"factory":0.912,"note":"230726新增"},{"id":"P160","name":"D317HD","pkg":"TO252","agent":0.54,"factory":0.648,"note":"230726新增"},{"id":"P161","name":"D317L","pkg":"TO92","agent":0.18,"factory":0.216,"note":"231102新增"},{"id":"P162","name":"D317L","pkg":"SOT89-3","agent":0.194,"factory":0.2328,"note":"231102新增"},{"id":"P163","name":"D317L","pkg":"SOP8","agent":0.244,"factory":0.2928,"note":"231102新增"},{"id":"P164","name":"D317S","pkg":"TO263-3","agent":0.68,"factory":0.816,"note":"251208新增"},{"id":"P165","name":"D3202","pkg":"ESOP8","agent":0.774,"factory":0.9288,"note":"251208新增"},{"id":"P166","name":"D321","pkg":"SOT23-5","agent":0.144,"factory":0.1728,"note":""},{"id":"P167","name":"D3232","pkg":"SOP16","agent":0.624,"factory":0.7488,"note":"230710新增"},{"id":"P168","name":"D3232T","pkg":"TSSOP16","agent":0.66,"factory":0.792,"note":"240509新增"},{"id":"P169","name":"D324","pkg":"SOP14","agent":0.28,"factory":0.336,"note":""},{"id":"P170","name":"D324","pkg":"DIP14","agent":0.41,"factory":0.492,"note":""},{"id":"P171","name":"D3308","pkg":"SIP9","agent":0.85,"factory":1.02,"note":""},{"id":"P172","name":"D3308","pkg":"SOP14","agent":0.68,"factory":0.816,"note":""},{"id":"P173","name":"D336","pkg":"TO92/SOP8","agent":0.194,"factory":0.2328,"note":""},{"id":"P174","name":"D3361","pkg":"SOP16","agent":0.524,"factory":0.6288,"note":"230330新增"},{"id":"P175","name":"D337","pkg":"TO220","agent":0.81,"factory":0.972,"note":""},{"id":"P176","name":"D337B","pkg":"SOT223","agent":0.49,"factory":0.588,"note":"250120新增"},{"id":"P177","name":"D337D","pkg":"TO252","agent":0.54,"factory":0.648,"note":"250120新增"},{"id":"P178","name":"D337T","pkg":"TO220","agent":0.81,"factory":0.972,"note":""},{"id":"P179","name":"D3380","pkg":"SOP8","agent":0.424,"factory":0.5088,"note":"240828新增"},{"id":"P180","name":"D3380","pkg":"SOT23-8","agent":0.45,"factory":0.54,"note":"240828新增"},{"id":"P181","name":"D339","pkg":"DIP14","agent":0.38,"factory":0.456,"note":"230403新增"},{"id":"P182","name":"D339","pkg":"SOP14","agent":0.23,"factory":0.276,"note":"230403新增"},{"id":"P183","name":"D339","pkg":"TSSOP14","agent":0.31,"factory":0.372,"note":"230403新增"},{"id":"P184","name":"D3414","pkg":"SOP8","agent":0.3,"factory":0.36,"note":""},{"id":"P185","name":"D3414","pkg":"MSOP8","agent":0.35,"factory":0.42,"note":""},{"id":"P186","name":"D3485","pkg":"SOP8","agent":0.45,"factory":0.54,"note":"230317新增240527修改"},{"id":"P187","name":"D3502C","pkg":"ESOP8","agent":0.924,"factory":1.1088,"note":"240722新增"},{"id":"P188","name":"D3504E","pkg":"ESOP8","agent":1.0,"factory":1.2,"note":""},{"id":"P189","name":"D3524","pkg":"DIP16","agent":0.63,"factory":0.756,"note":""},{"id":"P190","name":"D3524F","pkg":"SOP16","agent":0.474,"factory":0.5688,"note":"250428新增"},{"id":"P191","name":"D3525","pkg":"DIP16","agent":0.68,"factory":0.816,"note":""},{"id":"P192","name":"D3525","pkg":"SOP16","agent":0.524,"factory":0.6288,"note":"240708新增"},{"id":"P193","name":"D358(SCA1066)","pkg":"DIP8","agent":0.25,"factory":0.3,"note":""},{"id":"P194","name":"D358(SCA1066)","pkg":"SOP8","agent":0.18,"factory":0.216,"note":""},{"id":"P195","name":"D358(SCA1066)","pkg":"MSOP8","agent":0.25,"factory":0.3,"note":"240422新增"},{"id":"P196","name":"D358(SCA1066)","pkg":"TSSOP8","agent":0.25,"factory":0.3,"note":""},{"id":"P197","name":"D35CF","pkg":"SOP8","agent":0.744,"factory":0.8928,"note":"250127新增"},{"id":"P198","name":"D35CW","pkg":"TO92","agent":0.7,"factory":0.84,"note":"250127新增"},{"id":"P199","name":"D3703F","pkg":"SOP8","agent":0.694,"factory":0.8328,"note":"230704新增"},{"id":"P200","name":"D3801","pkg":"SOT23-6","agent":0.3,"factory":0.36,"note":""},{"id":"P201","name":"D3802ACF","pkg":"SOP8","agent":0.394,"factory":0.4728,"note":"230313新增"},{"id":"P202","name":"D3802AF","pkg":"SOP8","agent":0.424,"factory":0.5088,"note":"230313新增"},{"id":"P203","name":"D3806","pkg":"SOP8","agent":0.424,"factory":0.5088,"note":"240821新增"},{"id":"P204","name":"D3811","pkg":"SOP8","agent":0.444,"factory":0.5328,"note":""},{"id":"P205","name":"D3815CL","pkg":"SOT89-5","agent":0.3,"factory":0.36,"note":"251030新增"},{"id":"P206","name":"D3815C","pkg":"SOT23-5","agent":0.254,"factory":0.3048,"note":""},{"id":"P207","name":"D3820","pkg":"SOT23-6","agent":0.354,"factory":0.4248,"note":""},{"id":"P208","name":"D3823","pkg":"DIP8","agent":0.63,"factory":0.756,"note":""},{"id":"P209","name":"D3833","pkg":"DIP7","agent":0.6,"factory":0.72,"note":""},{"id":"P210","name":"D3833","pkg":"SOP8","agent":0.644,"factory":0.7728,"note":"230407新增"},{"id":"P211","name":"D3842","pkg":"DIP8","agent":0.41,"factory":0.492,"note":""},{"id":"P212","name":"D3842","pkg":"SOP8","agent":0.324,"factory":0.3888,"note":""},{"id":"P213","name":"D3843","pkg":"SOP8","agent":0.344,"factory":0.4128,"note":""},{"id":"P214","name":"D3844","pkg":"SOP8","agent":0.394,"factory":0.4728,"note":""},{"id":"P215","name":"D3845","pkg":"SOP8","agent":0.394,"factory":0.4728,"note":""},{"id":"P216","name":"D3845","pkg":"DIP8","agent":0.46,"factory":0.552,"note":""},{"id":"P217","name":"D3846","pkg":"MSOP16","agent":1.5,"factory":1.8,"note":""},{"id":"P218","name":"D3846","pkg":"DIP16","agent":1.28,"factory":1.536,"note":""},{"id":"P219","name":"D386","pkg":"DIP8","agent":0.3,"factory":0.36,"note":""},{"id":"P220","name":"D386","pkg":"SOP8","agent":0.25,"factory":0.3,"note":""},{"id":"P221","name":"D3862","pkg":"SOT23-6","agent":0.324,"factory":0.3888,"note":"230614新增"},{"id":"P222","name":"D3863","pkg":"SOP8","agent":0.544,"factory":0.6528,"note":"230614新增"},{"id":"P223","name":"D3864","pkg":"DIP8","agent":0.68,"factory":0.816,"note":"230614新增"},{"id":"P224","name":"D3865","pkg":"DIP8","agent":0.78,"factory":0.936,"note":"230614新增"},{"id":"P225","name":"D3914","pkg":"DIP18","agent":0.75,"factory":0.9,"note":""},{"id":"P226","name":"D3915","pkg":"DIP18","agent":0.75,"factory":0.9,"note":"251030新增"},{"id":"P227","name":"D3916","pkg":"DIP18","agent":0.75,"factory":0.9,"note":"251030新增"},{"id":"P228","name":"D393","pkg":"SOP8","agent":0.15,"factory":0.18,"note":""},{"id":"P229","name":"D393","pkg":"DIP8","agent":0.2,"factory":0.24,"note":""},{"id":"P230","name":"D393","pkg":"TSSOP8","agent":0.2,"factory":0.24,"note":"250506新增"},{"id":"P231","name":"D4005","pkg":"TO263-5L,TO220-5","agent":1.1,"factory":1.32,"note":"250616新增"},{"id":"P232","name":"D4015","pkg":"TO263-5L,TO220-5","agent":1.1,"factory":1.32,"note":"251030新增"},{"id":"P233","name":"D4056","pkg":"ESOP8","agent":0.204,"factory":0.2448,"note":"240724新增"},{"id":"P234","name":"D4056","pkg":"SOP8","agent":0.18,"factory":0.216,"note":""},{"id":"P235","name":"D4140","pkg":"SOP8","agent":0.424,"factory":0.5088,"note":"230523新增"},{"id":"P236","name":"D4145","pkg":"SOP8","agent":0.424,"factory":0.5088,"note":""},{"id":"P237","name":"D4146","pkg":"SOT23-6","agent":0.404,"factory":0.4848,"note":"230320新增"},{"id":"P238","name":"D4147","pkg":"SOT23-6","agent":0.4,"factory":0.48,"note":""},{"id":"P239","name":"D4202","pkg":"QFN16","agent":0.36,"factory":0.432,"note":""},{"id":"P240","name":"D4310","pkg":"SOP8","agent":0.444,"factory":0.5328,"note":""},{"id":"P241","name":"D4315","pkg":"SOT23-6","agent":0.284,"factory":0.3408,"note":""},{"id":"P242","name":"D431L","pkg":"TO92/SOT23","agent":0.134,"factory":0.1608,"note":"230620新增"},{"id":"P243","name":"D4440","pkg":"HSIP14","agent":2.0,"factory":2.4,"note":"230530新增"},{"id":"P244","name":"D4502","pkg":"FSIP14(HSIP14)","agent":2.0,"factory":2.4,"note":"240605新增"},{"id":"P245","name":"D4510","pkg":"TSSOP8","agent":0.358,"factory":0.4296,"note":""},{"id":"P246","name":"D4510","pkg":"SOP8","agent":0.294,"factory":0.3528,"note":"240305新增"},{"id":"P247","name":"D4556","pkg":"SOP8","agent":0.324,"factory":0.3888,"note":""},{"id":"P248","name":"D4558","pkg":"SOP8","agent":0.16,"factory":0.192,"note":""},{"id":"P249","name":"D4558","pkg":"DIP8","agent":0.22,"factory":0.264,"note":""},{"id":"P250","name":"D4560","pkg":"SOP8","agent":0.284,"factory":0.3408,"note":"230525新增"},{"id":"P251","name":"D4560","pkg":"DIP8","agent":0.34,"factory":0.408,"note":"230525新增"},{"id":"P252","name":"D4580","pkg":"SOP8","agent":0.25,"factory":0.3,"note":""},{"id":"P253","name":"D4580","pkg":"DIP8","agent":0.34,"factory":0.408,"note":""},{"id":"P254","name":"D4707F","pkg":"SOP8","agent":0.494,"factory":0.5928,"note":"250724新增"},{"id":"P255","name":"D4800","pkg":"SOP8","agent":0.38,"factory":0.456,"note":""},{"id":"P256","name":"D4809","pkg":"MSOP8","agent":0.38,"factory":0.456,"note":"230606新增"},{"id":"P257","name":"D4809","pkg":"SOP8","agent":0.34,"factory":0.408,"note":""},{"id":"P258","name":"D4860","pkg":"SOP8","agent":0.424,"factory":0.5088,"note":"250616新增"},{"id":"P259","name":"D4861","pkg":"SOP8","agent":0.464,"factory":0.5568,"note":"250616新增"},{"id":"P260","name":"D4890","pkg":"MSOP8","agent":0.27,"factory":0.324,"note":""},{"id":"P261","name":"D4890","pkg":"SOP8","agent":0.234,"factory":0.2808,"note":""},{"id":"P262","name":"D4890C","pkg":"MSOP8","agent":0.2,"factory":0.24,"note":"240722新增"},{"id":"P263","name":"D4890C","pkg":"SOP8","agent":0.164,"factory":0.1968,"note":"240722新增"},{"id":"P264","name":"D494","pkg":"DIP16","agent":0.73,"factory":0.876,"note":""},{"id":"P265","name":"D494","pkg":"SOP16","agent":0.374,"factory":0.4488,"note":"240105新增"},{"id":"P266","name":"D5015","pkg":"SOP20","agent":0.72,"factory":0.864,"note":"240311新增"},{"id":"P267","name":"D5018","pkg":"SOP16","agent":0.574,"factory":0.6888,"note":""},{"id":"P268","name":"D5139","pkg":"eTSSOP16","agent":0.8,"factory":0.96,"note":"121011新增"},{"id":"P269","name":"D5205","pkg":"TO263-5L,TO220-5","agent":1.2,"factory":1.44,"note":"240519新增"},{"id":"P270","name":"D5209","pkg":"TO263-5L,TO220-5","agent":1.1,"factory":1.32,"note":"240519新增"},{"id":"P271","name":"D54123","pkg":"SIP8","agent":0.65,"factory":0.78,"note":""},{"id":"P272","name":"D54123B","pkg":"SOP8","agent":0.45,"factory":0.54,"note":""},{"id":"P273","name":"D54123F","pkg":"SOP8","agent":0.25,"factory":0.3,"note":""},{"id":"P274","name":"D55125/6","pkg":"SOP8","agent":0.65,"factory":0.78,"note":"240424新增"},{"id":"P275","name":"D55127","pkg":"SOP14","agent":0.85,"factory":1.02,"note":"251030新增"},{"id":"P276","name":"D5532","pkg":"DIP8","agent":0.42,"factory":0.48,"note":""},{"id":"P277","name":"D5532F","pkg":"SOP8","agent":0.35,"factory":0.42,"note":"231018新增"},{"id":"P278","name":"D5534","pkg":"SOP8","agent":0.35,"factory":0.42,"note":"231018新增"},{"id":"P279","name":"D5534","pkg":"DIP8","agent":0.4,"factory":0.48,"note":"231018新增"},{"id":"P280","name":"D555","pkg":"SOP8","agent":0.15,"factory":0.18,"note":""},{"id":"P281","name":"D555","pkg":"DIP8","agent":0.2,"factory":0.24,"note":"230411新增"},{"id":"P282","name":"D5668S","pkg":"HSOP28","agent":1.33,"factory":1.596,"note":""},{"id":"P283","name":"D5869S","pkg":"HSOP28","agent":1.28,"factory":1.536,"note":""},{"id":"P284","name":"D5888S","pkg":"HSOP28","agent":1.35,"factory":1.62,"note":""},{"id":"P285","name":"D5890S","pkg":"HSOP28","agent":1.13,"factory":1.356,"note":"241121新增"},{"id":"P286","name":"D6005","pkg":"DIP16","agent":1.08,"factory":1.296,"note":"231106新增"},{"id":"P287","name":"D6016","pkg":"SOT23-3","agent":0.154,"factory":0.1848,"note":"240605新增"},{"id":"P288","name":"D6208","pkg":"SOP8","agent":0.15,"factory":0.18,"note":""},{"id":"P289","name":"D6208M","pkg":"SOP8","agent":0.144,"factory":0.1728,"note":"240423新增"},{"id":"P290","name":"D6208M","pkg":"SOT23-6","agent":0.104,"factory":0.1248,"note":"240423新增"},{"id":"P291","name":"D6211","pkg":"SOT23-6","agent":0.254,"factory":0.3048,"note":""},{"id":"P292","name":"D6212","pkg":"SSOP24","agent":0.412,"factory":0.4944,"note":"230605新增"},{"id":"P293","name":"D6218","pkg":"SOP8","agent":0.194,"factory":0.2328,"note":""},{"id":"P294","name":"D6282","pkg":"FSIP12","agent":1.25,"factory":1.5,"note":"230519新增"},{"id":"P295","name":"D6283","pkg":"FSIP12","agent":0.65,"factory":0.78,"note":""},{"id":"P296","name":"D6287","pkg":"SOP8","agent":1.044,"factory":1.2528,"note":""},{"id":"P297","name":"D6289","pkg":"SOP8","agent":0.9,"factory":1.08,"note":"230526新增"},{"id":"P298","name":"D6299","pkg":"SOP8","agent":0.91,"factory":1.092,"note":"240108新增"},{"id":"P299","name":"D6299","pkg":"DIP8","agent":0.96,"factory":1.152,"note":"240108新增"},{"id":"P300","name":"D6313","pkg":"SSOP24","agent":0.642,"factory":0.7704,"note":"250428新增"},{"id":"P301","name":"D6502T","pkg":"TSSOP24","agent":2.2,"factory":2.64,"note":"241121新增"},{"id":"P302","name":"D660","pkg":"SOP8","agent":0.844,"factory":1.0128,"note":""},{"id":"P303","name":"D6650","pkg":"DIP8","agent":0.31,"factory":0.372,"note":""},{"id":"P304","name":"D668","pkg":"SOP28","agent":1.43,"factory":1.716,"note":""},{"id":"P305","name":"D7000","pkg":"SSOP10","agent":0.7,"factory":0.84,"note":""},{"id":"P306","name":"D7005","pkg":"TO252-5L","agent":0.72,"factory":0.864,"note":"250616新增"},{"id":"P307","name":"D7005","pkg":"ESOP8","agent":0.574,"factory":0.6888,"note":"251224新增"},{"id":"P308","name":"D7015","pkg":"TO252-5L","agent":0.76,"factory":0.912,"note":"251224新增"},{"id":"P309","name":"D7015","pkg":"ESOP8","agent":0.574,"factory":0.6888,"note":"250616新增"},{"id":"P310","name":"D7021","pkg":"SOP16","agent":0.924,"factory":1.1088,"note":""},{"id":"P311","name":"D7027","pkg":"SOT23-3","agent":0.2,"factory":0.24,"note":""},{"id":"P312","name":"D7029","pkg":"SOT23-3","agent":0.204,"factory":0.2448,"note":"250724新增"},{"id":"P313","name":"D7035","pkg":"SOT23-3","agent":0.2,"factory":0.24,"note":""},{"id":"P314","name":"D706","pkg":"SOP8","agent":0.464,"factory":0.5568,"note":""},{"id":"P315","name":"D721","pkg":"SOT23-5","agent":0.184,"factory":0.2208,"note":"230529新增"},{"id":"P316","name":"D722","pkg":"SOP8","agent":0.28,"factory":0.336,"note":""},{"id":"P317","name":"D724F","pkg":"SOP14","agent":0.35,"factory":0.42,"note":""},{"id":"P318","name":"D724T","pkg":"TSSOP14","agent":0.43,"factory":0.516,"note":""},{"id":"P319","name":"D7292","pkg":"DIP8","agent":1.38,"factory":1.656,"note":""},{"id":"P320","name":"D7312","pkg":"DIP14","agent":0.78,"factory":0.936,"note":""},{"id":"P321","name":"D7368","pkg":"SOP8","agent":0.394,"factory":0.4728,"note":""},{"id":"P322","name":"D7368","pkg":"SIP9","agent":0.6,"factory":0.72,"note":""},{"id":"P323","name":"D7500","pkg":"SOP16","agent":0.374,"factory":0.4488,"note":"240311新增"},{"id":"P324","name":"D7500","pkg":"DIP16","agent":0.58,"factory":0.696,"note":"240311新增"},{"id":"P325","name":"D75232","pkg":"TSSOP20","agent":0.42,"factory":0.504,"note":""},{"id":"P326","name":"D75XX","pkg":"SOT89","agent":0.164,"factory":0.1968,"note":"230818新增"},{"id":"P327","name":"D75XX","pkg":"TO92","agent":0.15,"factory":0.18,"note":"230818新增"},{"id":"P328","name":"D7805 （1.5A）","pkg":"TO220","agent":0.61,"factory":0.732,"note":""},{"id":"P329","name":"D7808","pkg":"TO220","agent":0.61,"factory":0.732,"note":""},{"id":"P330","name":"D7809","pkg":"TO220","agent":0.61,"factory":0.732,"note":""},{"id":"P331","name":"D7810","pkg":"TO220","agent":0.61,"factory":0.732,"note":""},{"id":"P332","name":"D7812","pkg":"TO220","agent":0.61,"factory":0.732,"note":""},{"id":"P333","name":"D7812","pkg":"TO252","agent":0.34,"factory":0.408,"note":"231024新增"},{"id":"P334","name":"D7815","pkg":"TO220","agent":0.61,"factory":0.732,"note":""},{"id":"P335","name":"D7852","pkg":"SOT89-3","agent":0.29,"factory":0.348,"note":""},{"id":"P336","name":"D7855","pkg":"SOT89-3","agent":0.29,"factory":0.348,"note":"230911新增"},{"id":"P337","name":"D7855","pkg":"SOT23-5","agent":0.25,"factory":0.3,"note":"240725新增"},{"id":"P338","name":"D78XXB（1.5A）","pkg":"TO252","agent":0.34,"factory":0.408,"note":"230309新增"},{"id":"P339","name":"D78XXD","pkg":"TO220","agent":0.51,"factory":0.612,"note":"240724新增"},{"id":"P340","name":"D79XX","pkg":"TO220","agent":0.62,"factory":0.744,"note":"230518新增"},{"id":"P341","name":"D79XX","pkg":"TO252","agent":0.42,"factory":0.504,"note":"251030新增"},{"id":"P342","name":"D8002","pkg":"SOP8","agent":0.16,"factory":0.192,"note":""},{"id":"P343","name":"D8012","pkg":"SSOP16","agent":0.47,"factory":0.564,"note":""},{"id":"P344","name":"D8051","pkg":"SOT23-5","agent":0.274,"factory":0.3288,"note":""},{"id":"P345","name":"D8052","pkg":"SOP8","agent":0.544,"factory":0.6528,"note":"230316新增"},{"id":"P346","name":"D8053","pkg":"SOT23-6","agent":0.324,"factory":0.3888,"note":"240515新增"},{"id":"P347","name":"D8054F","pkg":"SOP14","agent":0.78,"factory":0.936,"note":"240410新增"},{"id":"P348","name":"D8054T","pkg":"TSSOP14","agent":0.88,"factory":1.05,"note":""},{"id":"P349","name":"D8051F","pkg":"SOP8","agent":0.3,"factory":0.36,"note":""},{"id":"P350","name":"D8053F","pkg":"SOP8","agent":0.35,"factory":0.42,"note":""},{"id":"P351","name":"D8052T","pkg":"TSSOP8","agent":0.6,"factory":0.72,"note":""},{"id":"P352","name":"D8128","pkg":"SOT23-3","agent":0.204,"factory":0.2448,"note":"260122新增"},{"id":"P353","name":"D8199","pkg":"DIP8","agent":0.66,"factory":0.792,"note":"240723新增"},{"id":"P354","name":"D820","pkg":"DIP8","agent":0.36,"factory":0.432,"note":""},{"id":"P355","name":"D8211","pkg":"SOP8","agent":0.344,"factory":0.4128,"note":""},{"id":"P356","name":"D8227","pkg":"HDIP12","agent":0.7,"factory":0.84,"note":""},{"id":"P357","name":"D8400","pkg":"SSOP16","agent":0.39,"factory":0.468,"note":""},{"id":"P358","name":"D85163F","pkg":"SOP8","agent":0.3,"factory":0.36,"note":""},{"id":"P359","name":"D85163M","pkg":"MSOP8","agent":0.4,"factory":0.48,"note":""},{"id":"P360","name":"D85163T","pkg":"TSSOP8","agent":0.4,"factory":0.48,"note":""},{"id":"P361","name":"D8521","pkg":"SOT23-5","agent":0.3,"factory":0.36,"note":""},{"id":"P362","name":"D8522F","pkg":"SOP8","agent":0.324,"factory":0.3888,"note":"230801更新"},{"id":"P363","name":"D8541","pkg":"SOT23-5","agent":0.284,"factory":0.3408,"note":"230417新增"},{"id":"P364","name":"D8542","pkg":"SOP8","agent":0.344,"factory":0.4128,"note":"230328新增"},{"id":"P365","name":"D8542","pkg":"MSOP8/TSSOP8","agent":0.378,"factory":0.4536,"note":"251224新增"},{"id":"P366","name":"D8544","pkg":"SOP14","agent":0.38,"factory":0.456,"note":"251224新增"},{"id":"P367","name":"D8544","pkg":"TSSOP14","agent":0.53,"factory":0.636,"note":"251224新增"},{"id":"P368","name":"D8551T/S","pkg":"SOT23-5","agent":0.4,"factory":0.48,"note":""},{"id":"P369","name":"D8552","pkg":"SOP8","agent":0.58,"factory":0.696,"note":"241121新增"},{"id":"P370","name":"D8552","pkg":"MSOP8","agent":0.62,"factory":0.744,"note":"241121新增"},{"id":"P371","name":"D8563","pkg":"SOP8","agent":0.4824,"factory":0.57888,"note":"240408更新"},{"id":"P372","name":"D8563","pkg":"DFN8","agent":0.73968,"factory":0.887616,"note":"231016更新"},{"id":"P373","name":"D8563TS","pkg":"MSOP8/TSSOP8","agent":0.6432,"factory":0.77184,"note":"240408更新"},{"id":"P374","name":"D8600","pkg":"SSOP20","agent":0.39,"factory":0.468,"note":""},{"id":"P375","name":"D8629","pkg":"SOP8","agent":1.044,"factory":1.2528,"note":""},{"id":"P376","name":"D8631","pkg":"SOT23-5","agent":0.2,"factory":0.24,"note":""},{"id":"P377","name":"D8632F","pkg":"SOP8","agent":0.324,"factory":0.3888,"note":"230831新增"},{"id":"P378","name":"D8634","pkg":"SOP14","agent":0.53,"factory":0.636,"note":""},{"id":"P379","name":"D8811","pkg":"DFN2*2-8L","agent":0.18,"factory":0.216,"note":"250127新增"},{"id":"P380","name":"D8812","pkg":"SOP8","agent":0.224,"factory":0.2688,"note":"250417新增"},{"id":"P381","name":"D8818","pkg":"ESOP8","agent":0.224,"factory":0.2688,"note":"250417新增"},{"id":"P382","name":"D88347T","pkg":"TSSOP16","agent":0.52,"factory":0.624,"note":""},{"id":"P383","name":"D8829LF/LV8829","pkg":"QFN24(4*4)","agent":2.0,"factory":2.4,"note":""},{"id":"P384","name":"D9258","pkg":"HSOP28","agent":1.23,"factory":1.476,"note":""},{"id":"P385","name":"D9259","pkg":"HSOP28","agent":1.33,"factory":1.596,"note":""},{"id":"P386","name":"D9702","pkg":"SOT23-6","agent":0.504,"factory":0.6048,"note":""},{"id":"P387","name":"DK-2","pkg":"SOP8","agent":0.284,"factory":0.3408,"note":""},{"id":"P388","name":"GS016","pkg":"SOP14","agent":0.29,"factory":0.348,"note":"251030新增"},{"id":"P389","name":"GS069","pkg":"SOP8","agent":0.16,"factory":0.192,"note":""},{"id":"P390","name":"HT191","pkg":"SOT23-6","agent":0.194,"factory":0.2328,"note":"240220新增"},{"id":"P391","name":"J2003/ULN2003","pkg":"SOP16","agent":0.284,"factory":0.3408,"note":""},{"id":"P392","name":"J2003/ULN2003","pkg":"DIP16","agent":0.38,"factory":0.456,"note":""},{"id":"P393","name":"KA2206B","pkg":"HDIP12","agent":0.57,"factory":0.684,"note":""},{"id":"P394","name":"KA22241","pkg":"SIP9","agent":0.85,"factory":1.02,"note":""},{"id":"P395","name":"KS4558","pkg":"SOP8","agent":0.284,"factory":0.3408,"note":""},{"id":"P396","name":"LA4440","pkg":"FSIP14","agent":2.0,"factory":2.4,"note":""},{"id":"P397","name":"LM35DZ","pkg":"TO92","agent":0.7,"factory":0.84,"note":"241024新增"},{"id":"P398","name":"LM35DZ","pkg":"TO220","agent":1.0,"factory":1.2,"note":"250127新增"},{"id":"P399","name":"LMV321","pkg":"SOT23-5","agent":0.184,"factory":0.2208,"note":"230613新增"},{"id":"P400","name":"LMV324","pkg":"SOP14","agent":0.4,"factory":0.48,"note":"230306新增"},{"id":"P401","name":"LMV324","pkg":"TSSOP14","agent":0.45,"factory":0.54,"note":"230306新增"},{"id":"P402","name":"LMV358","pkg":"SOP8","agent":0.19296,"factory":0.231552,"note":"241118变更"},{"id":"P403","name":"LMV358","pkg":"MSOP8","agent":0.268,"factory":0.3216,"note":"241118变更"},{"id":"P404","name":"LMV358","pkg":"TSSOP8","agent":0.268,"factory":0.3216,"note":"241118变更"},{"id":"P405","name":"LS3210","pkg":"SOP8","agent":0.214,"factory":0.2568,"note":""},{"id":"P406","name":"LS3211","pkg":"SSOP20","agent":0.34,"factory":0.408,"note":""},{"id":"P407","name":"LV4051A","pkg":"SOP16","agent":0.294,"factory":0.3528,"note":"230616新增"},{"id":"P408","name":"LV4051AT","pkg":"TSSOP16","agent":0.35,"factory":0.42,"note":""},{"id":"P409","name":"MC3361","pkg":"SOP16","agent":0.524,"factory":0.6288,"note":""},{"id":"P410","name":"MC34063A/B34063","pkg":"SOP8","agent":0.3,"factory":0.36,"note":""},{"id":"P411","name":"MC34063A/B34063","pkg":"DIP8","agent":0.35,"factory":0.42,"note":"230523新增"},{"id":"P412","name":"MC34119","pkg":"SOP8","agent":0.35,"factory":0.42,"note":""},{"id":"P413","name":"MXD2000","pkg":"SOP8","agent":0.304,"factory":0.3648,"note":""},{"id":"P414","name":"MXD2002","pkg":"SOP14","agent":0.38,"factory":0.456,"note":"250313新增"},{"id":"P415","name":"S321","pkg":"SOT23-5","agent":0.2,"factory":0.24,"note":"230607新增"},{"id":"P416","name":"S324","pkg":"SOP14","agent":0.45,"factory":0.54,"note":"230306新增"},{"id":"P417","name":"S324","pkg":"TSSOP14","agent":0.53,"factory":0.636,"note":"230306新增"},{"id":"P418","name":"S324F","pkg":"SOP14","agent":0.35,"factory":0.42,"note":"250417新增"},{"id":"P419","name":"S324T","pkg":"TSSOP14","agent":0.43,"factory":0.516,"note":"250417新增"},{"id":"P420","name":"S358","pkg":"SOP8","agent":0.2,"factory":0.24,"note":""},{"id":"P421","name":"SC34018","pkg":"SOP28","agent":1.13,"factory":1.356,"note":""},{"id":"P422","name":"SC34118","pkg":"SOP28//SSOP28","agent":1.33,"factory":1.596,"note":""},{"id":"P423","name":"SCA108","pkg":"SOP8","agent":0.544,"factory":0.6528,"note":"231214新增"},{"id":"P424","name":"SL5020","pkg":"SOP14","agent":0.53,"factory":0.636,"note":""},{"id":"P425","name":"TA31101","pkg":"DIP16","agent":0.73,"factory":0.876,"note":"240924新增"},{"id":"P426","name":"TA31101F","pkg":"SOP16","agent":0.524,"factory":0.6288,"note":""},{"id":"P427","name":"TDA2003","pkg":"TO220B5","agent":0.7,"factory":0.84,"note":"240906新增"},{"id":"P428","name":"TDA2030","pkg":"TO220","agent":0.72,"factory":0.864,"note":""},{"id":"P429","name":"TDA7050","pkg":"SOP8","agent":1.094,"factory":1.3128,"note":""},{"id":"P430","name":"TDA7050","pkg":"DIP8","agent":1.16,"factory":1.392,"note":""},{"id":"P431","name":"TEA2025B/BH","pkg":"DIP16LCG","agent":0.73,"factory":0.876,"note":"240626新增"},{"id":"P432","name":"TS01S","pkg":"SOT23-6","agent":0.244,"factory":0.2928,"note":""},{"id":"P433","name":"TS04","pkg":"SOP14","agent":1.03,"factory":1.236,"note":""},{"id":"P434","name":"TS06","pkg":"SOP16","agent":1.024,"factory":1.2288,"note":"241121新增"},{"id":"P435","name":"TS06","pkg":"QFN16-4*4","agent":1.1,"factory":1.32,"note":"241121新增"},{"id":"P436","name":"TS08","pkg":"SOP24","agent":2.08,"factory":2.496,"note":""},{"id":"P437","name":"TS12","pkg":"SOP24","agent":1.92,"factory":2.304,"note":"230608新增"},{"id":"P438","name":"TS223B","pkg":"SOT23-6","agent":0.21,"factory":0.252,"note":""},{"id":"P439","name":"TSM12","pkg":"QFN5*5-32","agent":1.8,"factory":2.16,"note":"230608新增"},{"id":"P440","name":"U3012","pkg":"SOP8","agent":0.494,"factory":0.5928,"note":"250616新增"},{"id":"P441","name":"U3012","pkg":"DIP8","agent":0.61,"factory":0.732,"note":"250616新增"},{"id":"P442","name":"ULN2001","pkg":"SOP8","agent":0.194,"factory":0.2328,"note":"240912新增"},{"id":"P443","name":"ULN2803","pkg":"DIP18","agent":0.6,"factory":0.72,"note":""},{"id":"P444","name":"ULN2803A","pkg":"QFN20-4*4","agent":0.4,"factory":0.48,"note":"240509新增"},{"id":"P445","name":"ULN2803C","pkg":"CPC20","agent":0.26,"factory":0.312,"note":"240311新增"},{"id":"P446","name":"ULN2803F","pkg":"SOP18(华天封装）","agent":0.63,"factory":0.756,"note":""},{"id":"P447","name":"ULN2803F","pkg":"SOP18","agent":0.46,"factory":0.552,"note":""},{"id":"P448","name":"ULN2803LBY","pkg":"QFN20-4*4","agent":0.36,"factory":0.432,"note":"240509新增"},{"id":"P449","name":"ULN2803LF","pkg":"SOP18","agent":0.42,"factory":0.504,"note":""},{"id":"P450","name":"ULN2803LQ","pkg":"SSOP24","agent":0.292,"factory":0.3504,"note":""},{"id":"P451","name":"ULN2803Q","pkg":"SSOP24","agent":0.362,"factory":0.4344,"note":"230306新增"},{"id":"P452","name":"WL431","pkg":"TO92","agent":0.12,"factory":0.144,"note":""},{"id":"P453","name":"WL431","pkg":"SOT23","agent":0.12,"factory":0.144,"note":""},{"id":"P454","name":"WL431（2.5‰）","pkg":"SOT23","agent":0.136,"factory":0.1632,"note":"240617新增"},{"id":"P455","name":"WL432","pkg":"TO92/SOT23","agent":0.134,"factory":0.1608,"note":"230620新增"}],"wafers":[{"id":"W001","die":"SCA1005","match":"D393","price":0.017,"note":""},{"id":"W002","die":"SCA1010","match":"D7905","price":0.15,"note":""},{"id":"W003","die":"SCA1013","match":"D7909","price":0.15,"note":"240626新增"},{"id":"W004","die":"SCA1014","match":"D7912","price":0.15,"note":"240626新增"},{"id":"W005","die":"SCA1015","match":"D7915","price":0.15,"note":"240626新增"},{"id":"W006","die":"SCA1024B","match":"D4580","price":0.075,"note":""},{"id":"W007","die":"SCA1025B","match":"D358","price":0.024,"note":""},{"id":"W008","die":"SCA1038A","match":"D3524","price":0.22,"note":""},{"id":"W009","die":"SCA1040","match":"78S05M","price":0.056,"note":""},{"id":"W010","die":"SCA1050A","match":"D2085-AD","price":0.17,"note":""},{"id":"W011","die":"SCA1058","match":"D2822ML","price":0.105,"note":""},{"id":"W012","die":"SCA1066","match":"D258","price":0.07,"note":""},{"id":"W013","die":"SCA1068","match":"D386","price":0.096,"note":""},{"id":"W014","die":"SCA1101A/C","match":"D317","price":0.171,"note":""},{"id":"W015","die":"SCA1106","match":"D7500","price":0.15,"note":""},{"id":"W016","die":"SCA1107","match":"D1237","price":0.18,"note":""},{"id":"W017","die":"SCA1110","match":"S1117 -AD","price":0.038,"note":""},{"id":"W018","die":"SCA1113","match":"S1117-18","price":0.038,"note":""},{"id":"W019","die":"SCA1117","match":"S1117-50","price":0.037,"note":""},{"id":"W020","die":"SCA1116","match":"S1117 -33","price":0.037,"note":""},{"id":"W021","die":"SCA156","match":"D3308","price":0.3,"note":""},{"id":"W022","die":"SCA409","match":"D7312","price":0.2,"note":""},{"id":"W023","die":"SCA620","match":"D2940-5.0","price":0.35,"note":""},{"id":"W024","die":"SCA621","match":"D2940-6.0","price":0.35,"note":"250428新增"},{"id":"W025","die":"SCA625","match":"D2940-12","price":0.35,"note":"250428新增"},{"id":"W026","die":"SCA642","match":"D2950-5.0","price":0.195,"note":""},{"id":"W027","die":"SCA720 -->SCA1060","match":"D2576D-ADJ","price":0.295,"note":""},{"id":"W028","die":"SCA721-->SCA1061","match":"D2576D-3.3","price":0.295,"note":"230529新增"},{"id":"W029","die":"SCA722-->SCA1062","match":"D2576D-5.0","price":0.295,"note":""},{"id":"W030","die":"SCA723","match":"D2576D-12","price":0.246,"note":""},{"id":"W031","die":"SCA741-->SCA1071","match":"D2596D-3.3","price":0.321,"note":""},{"id":"W032","die":"SCA742-->SCA1072","match":"D2596D-5.0","price":0.321,"note":""},{"id":"W033","die":"SCA770","match":"D7805D","price":0.088,"note":""},{"id":"W034","die":"SCA771","match":"D7806D","price":0.09,"note":""},{"id":"W035","die":"SCA772","match":"D7808D","price":0.09,"note":""},{"id":"W036","die":"SCA773","match":"D7809D","price":0.09,"note":""},{"id":"W037","die":"SCA774","match":"D7812D","price":0.09,"note":""},{"id":"W038","die":"SCA803","match":"D339","price":0.039,"note":""},{"id":"W039","die":"SCA882","match":"D75232","price":0.161,"note":""},{"id":"W040","die":"SCA886B","match":"D2822N","price":0.128,"note":""},{"id":"W041","die":"SCA887A","match":"D324","price":0.055,"note":""},{"id":"W042","die":"SCA888A","match":"D4558","price":0.032,"note":""},{"id":"W043","die":"SCA907B","match":"WL431","price":0.046,"note":""},{"id":"W044","die":"SCA908","match":"D555","price":0.04,"note":""},{"id":"W045","die":"SCA910","match":"78M05","price":0.08,"note":""},{"id":"W046","die":"SCA956","match":"D358","price":0.039,"note":""},{"id":"W047","die":"SCA957B","match":"D54123","price":0.14,"note":""},{"id":"W048","die":"SCA958B","match":"D8227","price":0.3,"note":""},{"id":"W049","die":"SCA965","match":"B34063","price":0.2,"note":""},{"id":"W050","die":"SCA969A","match":"SC34018","price":0.5,"note":"240827新增"},{"id":"W051","die":"SCA974B","match":"D34119","price":0.1,"note":""},{"id":"W052","die":"SCA981","match":"D3525A","price":0.25,"note":""},{"id":"W053","die":"SCA983A","match":"D2025","price":0.182,"note":""},{"id":"W054","die":"SCA984B","match":"D324","price":0.039,"note":""},{"id":"W055","die":"XG851","match":"D7852-3.3","price":0.158,"note":""},{"id":"W056","die":"XG853","match":"D7852-3.3","price":0.158,"note":""},{"id":"W057","die":"XG909B","match":"D1302","price":0.16,"note":""},{"id":"W058","die":"XG979","match":"TS01","price":0.19,"note":""},{"id":"W059","die":"SCA659C","match":"D3361","price":0.214,"note":""},{"id":"W060","die":"SCA999","match":"D1721","price":1.0,"note":""},{"id":"W061","die":"SCA657","match":"D337","price":0.35,"note":""},{"id":"W062","die":"SCA1120","match":"78L05","price":0.043,"note":""},{"id":"W063","die":"SCA1128","match":"D358","price":0.02,"note":""},{"id":"W064","die":"SCA670","match":"D2632","price":0.963,"note":""},{"id":"W065","die":"SCA1102A","match":"","price":0.026,"note":""},{"id":"W066","die":"SCA911","match":"","price":0.082,"note":""},{"id":"W067","die":"SCA512","match":"","price":0.082,"note":""},{"id":"W068","die":"SCA914","match":"","price":0.082,"note":""},{"id":"W069","die":"SCA733","match":"D3842","price":0.182,"note":"230327新增"},{"id":"W070","die":"SCA734","match":"D3843","price":0.193,"note":"230327新增"},{"id":"W071","die":"SCA735","match":"D3844","price":0.193,"note":"230327新增"},{"id":"W072","die":"SCA736","match":"D3845","price":0.193,"note":"230327新增"},{"id":"W073","die":"XG856-4.4","match":"D706","price":0.25,"note":"230423新增"},{"id":"W074","die":"XG856_3.08","match":"D706T","price":0.25,"note":"230423新增"},{"id":"W075","die":"SCA118X","match":"78MXX","price":0.06,"note":"230717新增"},{"id":"W076","die":"SCA1189","match":"TDA2030","price":0.22,"note":"230724新增"},{"id":"W077","die":"SCA1119","match":"D431L","price":0.059,"note":"230815新增"},{"id":"W078","die":"SCA560","match":"79L05","price":0.05,"note":"230815新增"},{"id":"W079","die":"SCA1273","match":"79L09","price":0.064,"note":"260424新增"},{"id":"W080","die":"SCA1275","match":"79L12","price":0.06,"note":"260424新增"},{"id":"W081","die":"SCA1140","match":"1084-ADJ","price":0.15,"note":"240806新增"},{"id":"W082","die":"SCA386","match":"1084-5.0","price":0.15,"note":""},{"id":"W083","die":"SCA1144","match":"1084-3.3","price":0.15,"note":"240806新增"},{"id":"W084","die":"SCA1146","match":"29152.0","price":0.6,"note":"230915新增"},{"id":"W085","die":"SCA1177/SCA1289","match":"ULN2003","price":0.102,"note":"231023新增"},{"id":"W086","die":"XG1075","match":"LMV321","price":0.075,"note":"231121新增"},{"id":"W087","die":"SCA1099","match":"D2652","price":2.087,"note":"231225新增"},{"id":"W088","die":"SCA1200","match":"1117-ADJ","price":0.035,"note":"240304新增"},{"id":"W089","die":"SCA1203","match":"1117-1.8","price":0.035,"note":"240304新增"},{"id":"W090","die":"SCA1206","match":"1117-3.3","price":0.035,"note":"240304新增"},{"id":"W091","die":"SCA1207","match":"1117-5.0","price":0.035,"note":"240304新增"},{"id":"W092","die":"SCA1255","match":"D321","price":0.025,"note":"250313新增"},{"id":"W093","die":"XG1197","match":"D722","price":0.1,"note":"250313新增"},{"id":"W094","die":"XG727","match":"D724","price":0.18,"note":"250313新增"},{"id":"W095","die":"SCA1296","match":"D1117B-3.3K","price":0.026,"note":"250428新增"},{"id":"W096","die":"SCA1118","match":"D6208L","price":0.035,"note":"250428新增"},{"id":"W097","die":"SCA1257","match":"D6208M","price":0.043,"note":"250428新增"},{"id":"W098","die":"SCA889","match":"D6208","price":0.075,"note":"250428新增"},{"id":"W099","die":"XG1234","match":"D721","price":0.07,"note":"250519新增"},{"id":"W100","die":"XG1230","match":"S358","price":0.113,"note":"250528新增"},{"id":"W101","die":"SCA1058/SCA1280","match":"D2822ML","price":0.105,"note":"250528新增"},{"id":"W102","die":"SCA175","match":"KA2206B/TEA2025","price":0.12,"note":"250724新增"},{"id":"W103","die":"XG1232","match":"S321","price":0.075,"note":"251208新增"},{"id":"W104","die":"SCA1301","match":"78L05","price":0.021,"note":"251208新增"},{"id":"W105","die":"SCA1253","match":"D317M","price":0.09,"note":"251208新增"},{"id":"W106","die":"SCA460","match":"D2985-5.0","price":0.14,"note":"251224新增"},{"id":"W107","die":"SCA1229","match":"D317L","price":0.08,"note":"260122新增"},{"id":"W108","die":"SCA1209","match":"ULN2803","price":0.141,"note":""},{"id":"W109","die":"SCA1239A","match":"D2504","price":0.424,"note":""},{"id":"W110","die":"SCA1298","match":"MC34063A","price":0.09,"note":""}]};
+
+    const PKG_FAMILIES = [
+      '全部',
+      'SOP/ESOP',
+      'DIP/HDIP/SDIP',
+      'SOT',
+      'TO',
+      'TSSOP/MSOP/SSOP',
+      'QFN/DFN',
+      'SIP/HSIP/FSIP',
+      '其他'
+    ];
+
+    function classifyPackage(pkg) {
+      const p = (pkg || '').toUpperCase().trim();
+      if (p.includes('TSSOP') || p.includes('MSOP') || p.includes('SSOP')) return 'TSSOP/MSOP/SSOP';
+      if (p.includes('SOP')) return 'SOP/ESOP';
+      if (p.includes('DIP')) return 'DIP/HDIP/SDIP';
+      if (p.includes('SOT')) return 'SOT';
+      if (p.startsWith('TO')) return 'TO';
+      if (p.includes('QFN') || p.includes('DFN')) return 'QFN/DFN';
+      if (p.includes('SIP')) return 'SIP/HSIP/FSIP';
+      return '其他';
+    }
+
+    // Group finished products by exact product name for multi-package lookup
+    const PRODUCT_BY_NAME = {};
+    RAW_DATA.products.forEach(p => {
+      p.pkgFamily = classifyPackage(p.pkg);
+      p.pkgNorm = p.pkg.toUpperCase();
+      if (!PRODUCT_BY_NAME[p.name]) PRODUCT_BY_NAME[p.name] = [];
+      PRODUCT_BY_NAME[p.name].push(p);
+    });
+    const MULTI_PKG_NAMES = new Set(
+      Object.keys(PRODUCT_BY_NAME).filter(k => PRODUCT_BY_NAME[k].length > 1)
+    );
+
+    const STORAGE_KEY = 'xingu_quote_2026_v1';
+
+    const state = {
+      activeTab: 'finished',
+      customerTier: 'agent', // 'agent' | 'factory' | 'custom'
+      customBase: 'agent',   // 'agent' | 'factory'
+      customFactor: 100,     // percentage
+      taxMode: 'incl',       // 'incl' | 'excl'
+      pkgFamily: '全部',
+      pkgExact: 'ALL',
+      onlyMultiPkg: false,
+      onlyNewNote: false,
+      searchQuery: '',
+      sortBy: 'default',
+      page: 1,
+      pageSize: 50,
+      cart: [],
+      quoteMeta: {
+        customerName: '',
+        contact: '',
+        validDays: '7天',
+        note: ''
+      }
+    };
+
+    function loadPersistedState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (!saved) return;
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed.cart)) state.cart = parsed.cart;
+        if (parsed.quoteMeta && typeof parsed.quoteMeta === 'object') {
+          state.quoteMeta = Object.assign(state.quoteMeta, parsed.quoteMeta);
+        }
+        if (['agent', 'factory', 'custom'].includes(parsed.customerTier)) {
+          state.customerTier = parsed.customerTier;
+        }
+      } catch (e) {
+        // Ignore storage errors
+      }
+    }
+
+    function savePersistedState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          cart: state.cart,
+          quoteMeta: state.quoteMeta,
+          customerTier: state.customerTier
+        }));
+      } catch (e) {
+        // Ignore storage errors
+      }
+    }
+
+    function roundPrice(num, digits = 4) {
+      if (!Number.isFinite(num)) return 0;
+      return Math.round(num * Math.pow(10, digits)) / Math.pow(10, digits);
+    }
+
+    function formatUnitPrice(val) {
+      const n = Number(val);
+      if (!Number.isFinite(n)) return '0.0000';
+      return n.toFixed(4);
+    }
+
+    function formatMoney(val) {
+      const n = Number(val);
+      if (!Number.isFinite(n)) return '0.00';
+      return n.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function getTaxDivisor() {
+      return state.taxMode === 'excl' ? 1.13 : 1;
+    }
+
+    function getTierLabel() {
+      const tax = state.taxMode === 'incl' ? '含税' : '未税参考';
+      if (state.activeTab === 'wafer' && state.customerTier !== 'custom') {
+        return `管芯标准价 · ${tax}`;
+      }
+      if (state.customerTier === 'agent') return `代理商 · ${tax}`;
+      if (state.customerTier === 'factory') return `终端工厂 · ${tax}`;
+      const baseLabel = state.activeTab === 'wafer' ? '管芯' : (state.customBase === 'agent' ? '代理商' : '终端工厂');
+      return `自定义(${baseLabel}×${state.customFactor}%) · ${tax}`;
+    }
+
+    function getItemTierLabel(itemType) {
+      const tax = state.taxMode === 'incl' ? '含税' : '未税参考';
+      if (itemType === 'wafer') {
+        if (state.customerTier === 'custom') return `管芯×${state.customFactor}% (${tax})`;
+        return `管芯标准价 (${tax})`;
+      }
+      if (state.customerTier === 'agent') return `代理商 (${tax})`;
+      if (state.customerTier === 'factory') return `终端工厂 (${tax})`;
+      const baseLabel = state.customBase === 'agent' ? '代理' : '终端';
+      return `${baseLabel}×${state.customFactor}% (${tax})`;
+    }
+
+    function computeProductQuotePrice(product) {
+      let base = state.customerTier === 'factory' ? product.factory : product.agent;
+      if (state.customerTier === 'custom') {
+        const ref = state.customBase === 'factory' ? product.factory : product.agent;
+        base = ref * (state.customFactor / 100);
+      }
+      return roundPrice(base / getTaxDivisor(), 4);
+    }
+
+    function computeWaferQuotePrice(wafer) {
+      let base = wafer.price;
+      if (state.customerTier === 'custom') {
+        base = wafer.price * (state.customFactor / 100);
+      }
+      return roundPrice(base / getTaxDivisor(), 4);
+    }
+
+    function computeCartItemUnitPrice(item) {
+      if (item.overridePrice !== null && item.overridePrice !== undefined && item.overridePrice !== '') {
+        return Number(item.overridePrice);
+      }
+      if (item.type === 'wafer') {
+        let base = item.baseWafer;
+        if (state.customerTier === 'custom') base = base * (state.customFactor / 100);
+        return roundPrice(base / getTaxDivisor(), 4);
+      }
+      let base = state.customerTier === 'factory' ? item.baseFactory : item.baseAgent;
+      if (state.customerTier === 'custom') {
+        const ref = state.customBase === 'factory' ? item.baseFactory : item.baseAgent;
+        base = ref * (state.customFactor / 100);
+      }
+      return roundPrice(base / getTaxDivisor(), 4);
+    }
+
+    function isBelowAgentFloor(itemOrProduct, unitPriceInclOrCurrent, type = 'finished') {
+      const floor = type === 'wafer'
+        ? (itemOrProduct.baseWafer !== undefined ? itemOrProduct.baseWafer : itemOrProduct.price)
+        : (itemOrProduct.baseAgent !== undefined ? itemOrProduct.baseAgent : itemOrProduct.agent);
+      const comparableFloor = roundPrice(floor / getTaxDivisor(), 4);
+      return unitPriceInclOrCurrent < comparableFloor - 0.0001;
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => {
+        el.classList.add('hidden');
+      }, 2200);
+    }
+
+    function copyTextToClipboard(text, successMsg) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          showToast(successMsg || '已复制到剪贴板');
+        }).catch(() => fallbackCopy(text, successMsg));
+      } else {
+        fallbackCopy(text, successMsg);
+      }
+    }
+
+    function fallbackCopy(text, successMsg) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(successMsg || '已复制到剪贴板');
+      } catch (e) {
+        showToast('复制失败，请手动选中复制');
+      }
+      document.body.removeChild(ta);
+    }
+
+    // --- State Mutators ---
+    function setActiveTab(tab) {
+      state.activeTab = tab;
+      state.page = 1;
+      state.onlyNewNote = false;
+      const elNew = document.getElementById('toggle-new-note');
+      const elWNew = document.getElementById('toggle-wafer-new');
+      if (elNew) elNew.checked = false;
+      if (elWNew) elWNew.checked = false;
+      renderAll();
+    }
+
+    function setCustomerTier(tier) {
+      state.customerTier = tier;
+      savePersistedState();
+      renderAll();
+    }
+
+    function setCustomBase(val) {
+      state.customBase = val;
+      renderAll();
+    }
+
+    function setCustomFactor(val) {
+      const num = parseFloat(val);
+      if (Number.isNaN(num)) return;
+      state.customFactor = Math.max(10, Math.min(300, num));
+      document.getElementById('custom-factor-range').value = Math.max(70, Math.min(140, state.customFactor));
+      document.getElementById('custom-factor-input').value = state.customFactor;
+      renderResults();
+      renderCarts();
+      updateHeaderBadges();
+    }
+
+    function setTaxMode(mode) {
+      state.taxMode = mode;
+      renderAll();
+    }
+
+    function setPkgFamily(fam) {
+      state.pkgFamily = fam;
+      state.pkgExact = 'ALL';
+      state.page = 1;
+      renderFilterControls();
+      renderResults();
+    }
+
+    function setPkgExact(pkg) {
+      state.pkgExact = pkg;
+      state.page = 1;
+      renderResults();
+    }
+
+    function setOnlyMultiPkg(checked) {
+      state.onlyMultiPkg = checked;
+      state.page = 1;
+      renderResults();
+    }
+
+    function setOnlyNewNote(checked) {
+      state.onlyNewNote = checked;
+      state.page = 1;
+      renderResults();
+    }
+
+    function setSearchQuery(q) {
+      state.searchQuery = q;
+      state.page = 1;
+      document.getElementById('search-clear').classList.toggle('hidden', !q);
+      renderResults();
+    }
+
+    function clearSearch() {
+      state.searchQuery = '';
+      state.page = 1;
+      document.getElementById('search-input').value = '';
+      document.getElementById('search-clear').classList.add('hidden');
+      renderResults();
+    }
+
+    function setSortBy(val) {
+      state.sortBy = val;
+      state.page = 1;
+      renderResults();
+    }
+
+    function resetFilters() {
+      state.pkgFamily = '全部';
+      state.pkgExact = 'ALL';
+      state.onlyMultiPkg = false;
+      state.onlyNewNote = false;
+      state.searchQuery = '';
+      state.sortBy = 'default';
+      state.page = 1;
+      document.getElementById('search-input').value = '';
+      document.getElementById('search-clear').classList.add('hidden');
+      document.getElementById('toggle-multi-pkg').checked = false;
+      document.getElementById('toggle-new-note').checked = false;
+      document.getElementById('toggle-wafer-new').checked = false;
+      document.getElementById('sort-select').value = 'default';
+      renderAll();
+    }
+
+    function changePage(delta) {
+      state.page += delta;
+      renderResults();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // --- Cart Actions ---
+    function addToCart(type, id, qty = 1000) {
+      const existing = state.cart.find(c => c.id === id && c.type === type);
+      if (existing) {
+        existing.qty = Math.max(1, (Number(existing.qty) || 0) + qty);
+        showToast(`${existing.name} 数量已更新为 ${existing.qty.toLocaleString()} pcs`);
+      } else {
+        if (type === 'finished') {
+          const p = RAW_DATA.products.find(x => x.id === id);
+          if (!p) return;
+          state.cart.push({
+            id: p.id,
+            type: 'finished',
+            name: p.name,
+            pkg: p.pkg,
+            qty: qty,
+            overridePrice: null,
+            baseAgent: p.agent,
+            baseFactory: p.factory,
+            baseWafer: 0
+          });
+          showToast(`已加入报价单：${p.name} (${p.pkg})`);
+        } else {
+          const w = RAW_DATA.wafers.find(x => x.id === id);
+          if (!w) return;
+          state.cart.push({
+            id: w.id,
+            type: 'wafer',
+            name: w.die,
+            pkg: w.match ? `对应 ${w.match}` : '管芯/晶圆',
+            qty: qty,
+            overridePrice: null,
+            baseAgent: 0,
+            baseFactory: 0,
+            baseWafer: w.price
+          });
+          showToast(`已加入报价单：${w.die}`);
+        }
+      }
+      savePersistedState();
+      renderCarts();
+      renderResults();
+    }
+
+    function removeFromCart(type, id) {
+      state.cart = state.cart.filter(c => !(c.id === id && c.type === type));
+      savePersistedState();
+      renderCarts();
+      renderResults();
+    }
+
+    function updateCartQty(type, id, val) {
+      const item = state.cart.find(c => c.id === id && c.type === type);
+      if (!item) return;
+      const n = parseInt(val, 10);
+      item.qty = Number.isFinite(n) && n > 0 ? n : 1;
+      savePersistedState();
+      renderCarts();
+    }
+
+    function setCartQtyPreset(type, id, qty) {
+      const item = state.cart.find(c => c.id === id && c.type === type);
+      if (!item) return;
+      item.qty = qty;
+      savePersistedState();
+      renderCarts();
+    }
+
+    function updateCartOverridePrice(type, id, val) {
+      const item = state.cart.find(c => c.id === id && c.type === type);
+      if (!item) return;
+      if (val === '' || val === null) {
+        item.overridePrice = null;
+      } else {
+        const n = parseFloat(val);
+        item.overridePrice = Number.isFinite(n) && n >= 0 ? n : null;
+      }
+      savePersistedState();
+      renderCarts();
+    }
+
+    function resetCartOverridePrice(type, id) {
+      const item = state.cart.find(c => c.id === id && c.type === type);
+      if (!item) return;
+      item.overridePrice = null;
+      savePersistedState();
+      renderCarts();
+    }
+
+    function updateQuoteMeta(key, val) {
+      state.quoteMeta[key] = val;
+      savePersistedState();
+    }
+
+    function openClearModal() {
+      if (state.cart.length === 0) return;
+      document.getElementById('confirm-clear-modal').classList.remove('hidden');
+    }
+
+    function closeClearModal() {
+      document.getElementById('confirm-clear-modal').classList.add('hidden');
+    }
+
+    function confirmClearCart() {
+      state.cart = [];
+      savePersistedState();
+      closeClearModal();
+      renderCarts();
+      renderResults();
+      showToast('已清空报价单');
+    }
+
+    function copySingleQuote(type, id) {
+      if (type === 'finished') {
+        const p = RAW_DATA.products.find(x => x.id === id);
+        if (!p) return;
+        const price = computeProductQuotePrice(p);
+        const txt = `【芯谷科技报价】${p.name} | 封装: ${p.pkg} | ${getItemTierLabel('finished')}: ¥${formatUnitPrice(price)}/pcs`;
+        copyTextToClipboard(txt, `已复制 ${p.name} 报价`);
+      } else {
+        const w = RAW_DATA.wafers.find(x => x.id === id);
+        if (!w) return;
+        const price = computeWaferQuotePrice(w);
+        const txt = `【芯谷科技管芯报价】${w.die}${w.match ? ` (对应成品: ${w.match})` : ''} | ${getItemTierLabel('wafer')}: ¥${formatUnitPrice(price)}/pcs`;
+        copyTextToClipboard(txt, `已复制 ${w.die} 报价`);
+      }
+    }
+
+    function copyFullQuoteText() {
+      if (state.cart.length === 0) {
+        showToast('报价单为空，请先添加产品');
+        return;
+      }
+      const today = new Date().toLocaleDateString('zh-CN');
+      const lines = [];
+      lines.push(`【芯谷科技 · 产品报价单】`);
+      lines.push(`报价日期：${today}`);
+      if (state.quoteMeta.customerName.trim()) lines.push(`客户名称：${state.quoteMeta.customerName.trim()}`);
+      if (state.quoteMeta.contact.trim()) lines.push(`联系人：${state.quoteMeta.contact.trim()}`);
+      lines.push(`报价口径：${getTierLabel()}（单位：RMB）`);
+      lines.push(`--------------------------------`);
+      let totalQty = 0;
+      let totalAmt = 0;
+      state.cart.forEach((item, idx) => {
+        const unit = computeCartItemUnitPrice(item);
+        const qty = Number(item.qty) || 0;
+        const sub = unit * qty;
+        totalQty += qty;
+        totalAmt += sub;
+        const tag = item.type === 'wafer' ? '[管芯]' : '[成品]';
+        const overrideTag = item.overridePrice !== null ? ' (调价)' : '';
+        lines.push(`${idx + 1}. ${tag} ${item.name} | ${item.pkg}`);
+        lines.push(`   单价: ¥${formatUnitPrice(unit)}${overrideTag}  ×  ${qty.toLocaleString()} pcs  =  ¥${formatMoney(sub)}`);
+      });
+      lines.push(`--------------------------------`);
+      lines.push(`合计数量：${totalQty.toLocaleString()} pcs`);
+      lines.push(`合计金额：¥${formatMoney(totalAmt)}`);
+      if (state.quoteMeta.validDays.trim()) lines.push(`报价有效期：${state.quoteMeta.validDays.trim()}`);
+      if (state.quoteMeta.note.trim()) lines.push(`备注：${state.quoteMeta.note.trim()}`);
+      lines.push(`注：以上价格如涉及低于权限标准价需按公司流程审批。`);
+      copyTextToClipboard(lines.join('\n'), '已复制整份报价单文本，可直接粘贴发送！');
+    }
+
+    function exportQuoteCSV() {
+      if (state.cart.length === 0) {
+        showToast('报价单为空，请先添加产品');
+        return;
+      }
+      const header = ['序号', '类别', '型号/芯片号', '封装/对应成品', '报价口径', '单价(RMB)', '数量(pcs)', '小计(RMB)', '是否手动调价'];
+      const rows = [header];
+      let totalQty = 0;
+      let totalAmt = 0;
+      state.cart.forEach((item, idx) => {
+        const unit = computeCartItemUnitPrice(item);
+        const qty = Number(item.qty) || 0;
+        const sub = unit * qty;
+        totalQty += qty;
+        totalAmt += sub;
+        rows.push([
+          idx + 1,
+          item.type === 'wafer' ? '芯片/管芯' : '成品',
+          item.name,
+          item.pkg,
+          getItemTierLabel(item.type),
+          formatUnitPrice(unit),
+          qty,
+          sub.toFixed(2),
+          item.overridePrice !== null ? '是' : '否'
+        ]);
+      });
+      rows.push(['', '', '', '', '合计', '', totalQty, totalAmt.toFixed(2), '']);
+      if (state.quoteMeta.customerName.trim()) {
+        rows.push(['客户名称', state.quoteMeta.customerName.trim()]);
+      }
+      if (state.quoteMeta.validDays.trim()) {
+        rows.push(['报价有效期', state.quoteMeta.validDays.trim()]);
+      }
+      if (state.quoteMeta.note.trim()) {
+        rows.push(['备注', state.quoteMeta.note.trim()]);
+      }
+
+      const csvContent = '\uFEFF' + rows.map(r =>
+        r.map(cell => `"${String(cell ?? '').replace(/"/g, '""')}"`).join(',')
+      ).join('\r\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const safeName = (state.quoteMeta.customerName.trim() || '芯谷科技').replace(/[\\/:*?"<>|]/g, '_');
+      const dateStr = new Date().toISOString().slice(0, 10);
+      a.href = url;
+      a.download = `报价单_${safeName}_${dateStr}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('已导出 CSV 报价单');
+    }
+
+    // --- Modals ---
+    function openCompareModal(productName) {
+      const items = PRODUCT_BY_NAME[productName] || [];
+      if (items.length === 0) return;
+      document.getElementById('compare-title').textContent = `${productName} · 多封装报价对比（共 ${items.length} 种）`;
+      const minAgent = Math.min(...items.map(i => i.agent));
+      const taxLabel = state.taxMode === 'incl' ? '含税' : '未税参考';
+      const div = getTaxDivisor();
+
+      const bodyHtml = `
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-500">
+                <th class="py-2.5 px-3">封装形式</th>
+                <th class="py-2.5 px-3 text-right">代理商(${taxLabel})</th>
+                <th class="py-2.5 px-3 text-right">终端工厂(${taxLabel})</th>
+                <th class="py-2.5 px-3 text-right">当前报价</th>
+                <th class="py-2.5 px-3 text-right">操作</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              ${items.map(p => {
+                const cur = computeProductQuotePrice(p);
+                const isLowest = Math.abs(p.agent - minAgent) < 0.0001;
+                const inCart = state.cart.some(c => c.type === 'finished' && c.id === p.id);
+                return `
+                  <tr class="hover:bg-slate-50/80">
+                    <td class="py-3 px-3">
+                      <div class="flex items-center gap-1.5 flex-wrap">
+                        <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 text-slate-800 text-xs font-semibold">${escapeHtml(p.pkg)}</span>
+                        ${isLowest ? '<span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-medium border border-emerald-200">最低价封装</span>' : ''}
+                      </div>
+                      ${p.note ? `<div class="text-[11px] text-amber-700 mt-0.5">${escapeHtml(p.note)}</div>` : ''}
+                    </td>
+                    <td class="py-3 px-3 text-right tabular-nums text-slate-700">¥${formatUnitPrice(p.agent / div)}</td>
+                    <td class="py-3 px-3 text-right tabular-nums text-slate-700">¥${formatUnitPrice(p.factory / div)}</td>
+                    <td class="py-3 px-3 text-right tabular-nums font-bold text-blue-700">¥${formatUnitPrice(cur)}</td>
+                    <td class="py-3 px-3 text-right">
+                      <button type="button" onclick="addToCart('finished','${p.id}',1000); openCompareModal('${escapeHtml(productName).replace(/'/g, "\\'")}');" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-colors ${inCart ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100' : 'bg-blue-600 text-white hover:bg-blue-700'}">
+                        ${inCart ? '+ 再加1K' : '+ 加入'}
+                      </button>
+                    </td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+        <div class="text-xs text-slate-500 bg-slate-50 rounded-xl p-3 border border-slate-100">
+          当前口径：<span class="font-semibold text-slate-700">${escapeHtml(getTierLabel())}</span>。点击“+ 加入”将按默认 1,000 pcs 添加至右侧报价单，可随时修改数量。
+        </div>
+      `;
+      document.getElementById('compare-body').innerHTML = bodyHtml;
+      document.getElementById('compare-modal').classList.remove('hidden');
+    }
+
+    function closeCompareModal() {
+      document.getElementById('compare-modal').classList.add('hidden');
+    }
+
+    function openPolicyModal() {
+      document.getElementById('policy-modal').classList.remove('hidden');
+    }
+
+    function closePolicyModal() {
+      document.getElementById('policy-modal').classList.add('hidden');
+    }
+
+    function openMobileCart() {
+      document.getElementById('mobile-cart-modal').classList.remove('hidden');
+    }
+
+    function closeMobileCart() {
+      document.getElementById('mobile-cart-modal').classList.add('hidden');
+    }
+
+    // --- Filtering & Sorting ---
+    function getFilteredList() {
+      const q = state.searchQuery.trim().toLowerCase();
+      if (state.activeTab === 'finished') {
+        let list = RAW_DATA.products.filter(p => {
+          if (state.pkgFamily !== '全部' && p.pkgFamily !== state.pkgFamily) return false;
+          if (state.pkgExact !== 'ALL' && p.pkg !== state.pkgExact) return false;
+          if (state.onlyMultiPkg && !MULTI_PKG_NAMES.has(p.name)) return false;
+          if (state.onlyNewNote && !p.note) return false;
+          if (q) {
+            const hay = `${p.name} ${p.pkg} ${p.note} ${p.pkgFamily}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+        if (state.sortBy === 'name_asc') {
+          list = list.slice().sort((a, b) => a.name.localeCompare(b.name, 'zh-CN'));
+        } else if (state.sortBy === 'price_asc') {
+          list = list.slice().sort((a, b) => computeProductQuotePrice(a) - computeProductQuotePrice(b));
+        } else if (state.sortBy === 'price_desc') {
+          list = list.slice().sort((a, b) => computeProductQuotePrice(b) - computeProductQuotePrice(a));
+        }
+        return list;
+      } else {
+        let list = RAW_DATA.wafers.filter(w => {
+          if (state.onlyNewNote && !w.note) return false;
+          if (q) {
+            const hay = `${w.die} ${w.match} ${w.note}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+        if (state.sortBy === 'name_asc') {
+          list = list.slice().sort((a, b) => a.die.localeCompare(b.die, 'zh-CN'));
+        } else if (state.sortBy === 'price_asc') {
+          list = list.slice().sort((a, b) => computeWaferQuotePrice(a) - computeWaferQuotePrice(b));
+        } else if (state.sortBy === 'price_desc') {
+          list = list.slice().sort((a, b) => computeWaferQuotePrice(b) - computeWaferQuotePrice(a));
+        }
+        return list;
+      }
+    }
+
+    // --- Rendering ---
+    function updateHeaderBadges() {
+      const tabF = document.getElementById('tab-finished');
+      const tabW = document.getElementById('tab-wafer');
+      if (state.activeTab === 'finished') {
+        tabF.className = 'px-3 py-1.5 text-xs sm:text-sm font-medium rounded-md transition-all bg-blue-600 text-white shadow-sm';
+        tabW.className = 'px-3 py-1.5 text-xs sm:text-sm font-medium rounded-md transition-all text-slate-300 hover:text-white';
+      } else {
+        tabW.className = 'px-3 py-1.5 text-xs sm:text-sm font-medium rounded-md transition-all bg-blue-600 text-white shadow-sm';
+        tabF.className = 'px-3 py-1.5 text-xs sm:text-sm font-medium rounded-md transition-all text-slate-300 hover:text-white';
+      }
+
+      document.getElementById('tier-hint-badge').textContent = getTierLabel();
+      document.getElementById('tier-hint-badge').className =
+        state.customerTier === 'custom'
+          ? 'inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-amber-50 text-amber-800 border border-amber-200'
+          : 'inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200';
+
+      const tiers = ['agent', 'factory', 'custom'];
+      tiers.forEach(t => {
+        const btn = document.getElementById(`tier-${t}`);
+        const isActive = state.customerTier === t;
+        if (t === 'custom') {
+          btn.className = isActive
+            ? 'px-3.5 py-2 rounded-xl text-sm font-semibold border transition-all flex items-center gap-1.5 bg-amber-500 text-white border-amber-600 shadow-sm'
+            : 'px-3.5 py-2 rounded-xl text-sm font-semibold border transition-all flex items-center gap-1.5 bg-white text-slate-700 border-slate-200 hover:bg-slate-50';
+        } else {
+          btn.className = isActive
+            ? 'px-3.5 py-2 rounded-xl text-sm font-semibold border transition-all flex items-center gap-1.5 bg-slate-900 text-white border-slate-900 shadow-sm'
+            : 'px-3.5 py-2 rounded-xl text-sm font-semibold border transition-all flex items-center gap-1.5 bg-white text-slate-700 border-slate-200 hover:bg-slate-50';
+        }
+      });
+
+      document.getElementById('custom-panel').classList.toggle('hidden', state.customerTier !== 'custom');
+      document.getElementById('custom-panel').classList.toggle('flex', state.customerTier === 'custom');
+      document.getElementById('custom-base-wrapper').classList.toggle('hidden', state.activeTab === 'wafer');
+      document.getElementById('custom-base-select').value = state.customBase;
+
+      const taxIncl = document.getElementById('tax-incl');
+      const taxExcl = document.getElementById('tax-excl');
+      if (state.taxMode === 'incl') {
+        taxIncl.className = 'px-2.5 py-1 text-xs font-semibold rounded-md transition-all bg-white text-slate-900 shadow-xs';
+        taxExcl.className = 'px-2.5 py-1 text-xs font-medium rounded-md transition-all text-slate-500 hover:text-slate-800';
+      } else {
+        taxExcl.className = 'px-2.5 py-1 text-xs font-semibold rounded-md transition-all bg-white text-slate-900 shadow-xs';
+        taxIncl.className = 'px-2.5 py-1 text-xs font-medium rounded-md transition-all text-slate-500 hover:text-slate-800';
+      }
+    }
+
+    function renderFilterControls() {
+      const isFinished = state.activeTab === 'finished';
+      document.getElementById('pkg-family-bar').classList.toggle('hidden', !isFinished);
+      document.getElementById('wafer-meta-bar').classList.toggle('hidden', isFinished);
+      document.getElementById('wafer-meta-bar').classList.toggle('flex', !isFinished);
+      document.getElementById('exact-pkg-wrapper').classList.toggle('hidden', !isFinished);
+      document.getElementById('sort-wrapper').className = isFinished ? 'sm:col-span-3' : 'sm:col-span-7';
+      document.getElementById('search-input').placeholder = isFinished
+        ? '搜型号、封装或备注 (如 78L05, SOT89)...'
+        : '搜索芯片型号、对应成品或备注 (如 SCA1005, D358)...';
+
+      if (!isFinished) return;
+
+      // Family counts
+      const famCounts = { '全部': RAW_DATA.products.length };
+      RAW_DATA.products.forEach(p => {
+        famCounts[p.pkgFamily] = (famCounts[p.pkgFamily] || 0) + 1;
+      });
+
+      const chipsHtml = PKG_FAMILIES.map(fam => {
+        const active = state.pkgFamily === fam;
+        const count = famCounts[fam] || 0;
+        return `
+          <button type="button" onclick="setPkgFamily('${fam}')" class="shrink-0 px-3 py-1.5 rounded-full text-xs font-medium border transition-all flex items-center gap-1 ${
+            active
+              ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
+              : 'bg-white text-slate-600 border-slate-200 hover:border-blue-300 hover:text-blue-700'
+          }">
+            <span>${fam}</span>
+            <span class="${active ? 'text-blue-100' : 'text-slate-400'} tabular-nums">${count}</span>
+          </button>
+        `;
+      }).join('');
+      document.getElementById('pkg-family-chips').innerHTML = chipsHtml;
+
+      // Exact package dropdown options
+      const exactCounts = {};
+      RAW_DATA.products.forEach(p => {
+        if (state.pkgFamily === '全部' || p.pkgFamily === state.pkgFamily) {
+          exactCounts[p.pkg] = (exactCounts[p.pkg] || 0) + 1;
+        }
+      });
+      const exactKeys = Object.keys(exactCounts).sort((a, b) => exactCounts[b] - exactCounts[a] || a.localeCompare(b));
+      const select = document.getElementById('pkg-exact-select');
+      select.innerHTML = `<option value="ALL">全部精确封装 (${exactKeys.length} 种)</option>` +
+        exactKeys.map(k => `<option value="${escapeHtml(k)}" ${state.pkgExact === k ? 'selected' : ''}>${escapeHtml(k)} (${exactCounts[k]})</option>`).join('');
+    }
+
+    function renderResults() {
+      const list = getFilteredList();
+      const total = list.length;
+      const totalPages = Math.max(1, Math.ceil(total / state.pageSize));
+      if (state.page > totalPages) state.page = totalPages;
+      if (state.page < 1) state.page = 1;
+
+      const startIdx = (state.page - 1) * state.pageSize;
+      const pageItems = list.slice(startIdx, startIdx + state.pageSize);
+
+      document.getElementById('result-count').textContent = `共 ${total} 条`;
+      document.getElementById('wafer-result-count').textContent = `共 ${total} 条`;
+
+      const emptyEl = document.getElementById('empty-state');
+      const pagEl = document.getElementById('pagination-bar');
+      emptyEl.classList.toggle('hidden', total > 0);
+      pagEl.classList.toggle('hidden', total === 0);
+
+      const isFinished = state.activeTab === 'finished';
+      const taxLabel = state.taxMode === 'incl' ? '含税' : '未税参考';
+      const div = getTaxDivisor();
+
+      // Table Header
+      const thead = document.getElementById('table-head');
+      if (isFinished) {
+        thead.innerHTML = `
+          <tr>
+            <th class="py-3 px-4 whitespace-nowrap">产品型号</th>
+            <th class="py-3 px-3 whitespace-nowrap">封装形式</th>
+            <th class="py-3 px-3 text-right whitespace-nowrap">代理商(${taxLabel})</th>
+            <th class="py-3 px-3 text-right whitespace-nowrap">终端工厂(${taxLabel})</th>
+            <th class="py-3 px-3 text-right whitespace-nowrap text-blue-700">当前报价</th>
+            <th class="py-3 px-4 text-right whitespace-nowrap w-40">快捷操作</th>
+          </tr>
+        `;
+      } else {
+        thead.innerHTML = `
+          <tr>
+            <th class="py-3 px-4 whitespace-nowrap">芯片型号</th>
+            <th class="py-3 px-3 whitespace-nowrap">对应成品型号</th>
+            <th class="py-3 px-3 text-right whitespace-nowrap">管芯标准价(${taxLabel})</th>
+            <th class="py-3 px-3 text-right whitespace-nowrap text-blue-700">当前报价</th>
+            <th class="py-3 px-4 text-right whitespace-nowrap w-40">快捷操作</th>
+          </tr>
+        `;
+      }
+
+      // Desktop Table Body
+      const tbody = document.getElementById('table-body');
+      const mobileList = document.getElementById('mobile-list');
+
+      if (total === 0) {
+        tbody.innerHTML = '';
+        mobileList.innerHTML = '';
+        return;
+      }
+
+      if (isFinished) {
+        tbody.innerHTML = pageItems.map(p => {
+          const curPrice = computeProductQuotePrice(p);
+          const belowFloor = isBelowAgentFloor(p, curPrice, 'finished');
+          const pkgCount = PRODUCT_BY_NAME[p.name].length;
+          const inCartItem = state.cart.find(c => c.type === 'finished' && c.id === p.id);
+          return `
+            <tr class="hover:bg-blue-50/40 transition-colors">
+              <td class="py-3 px-4">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="font-bold text-slate-900">${escapeHtml(p.name)}</span>
+                  ${pkgCount > 1 ? `<button type="button" onclick="openCompareModal('${escapeHtml(p.name).replace(/'/g, "\\'")}')" class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[10px] font-semibold border border-indigo-200 transition-colors">对比 ${pkgCount} 种封装</button>` : ''}
+                  ${p.note ? `<span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 text-[10px] font-medium border border-amber-200/80">${escapeHtml(p.note)}</span>` : ''}
+                </div>
+              </td>
+              <td class="py-3 px-3">
+                <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-xs font-medium">${escapeHtml(p.pkg)}</span>
+              </td>
+              <td class="py-3 px-3 text-right tabular-nums ${state.customerTier === 'agent' ? 'font-semibold text-slate-900' : 'text-slate-500'}">¥${formatUnitPrice(p.agent / div)}</td>
+              <td class="py-3 px-3 text-right tabular-nums ${state.customerTier === 'factory' ? 'font-semibold text-slate-900' : 'text-slate-500'}">¥${formatUnitPrice(p.factory / div)}</td>
+              <td class="py-3 px-3 text-right tabular-nums">
+                <div class="font-bold text-base ${belowFloor ? 'text-rose-600' : 'text-blue-700'}">¥${formatUnitPrice(curPrice)}</div>
+                ${belowFloor ? '<div class="text-[10px] text-rose-500 font-medium">低于代理标准价</div>' : ''}
+              </td>
+              <td class="py-3 px-4 text-right">
+                <div class="inline-flex items-center gap-1.5">
+                  <button type="button" onclick="copySingleQuote('finished','${p.id}')" title="复制单条报价" class="p-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-slate-500 hover:text-slate-800 transition-colors">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                  </button>
+                  <button type="button" onclick="addToCart('finished','${p.id}',1000)" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${inCartItem ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100' : 'bg-blue-600 text-white hover:bg-blue-700 shadow-xs'}">
+                    ${inCartItem ? `已加 (${inCartItem.qty})` : '+ 加入报价'}
+                  </button>
+                </div>
+              </td>
+            </tr>
+          `;
+        }).join('');
+
+        mobileList.innerHTML = pageItems.map(p => {
+          const curPrice = computeProductQuotePrice(p);
+          const belowFloor = isBelowAgentFloor(p, curPrice, 'finished');
+          const pkgCount = PRODUCT_BY_NAME[p.name].length;
+          const inCartItem = state.cart.find(c => c.type === 'finished' && c.id === p.id);
+          return `
+            <div class="p-3.5 hover:bg-slate-50/60 space-y-2.5">
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="font-bold text-slate-900 text-sm">${escapeHtml(p.name)}</span>
+                    <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[11px] font-medium">${escapeHtml(p.pkg)}</span>
+                    ${p.note ? `<span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 text-[10px] border border-amber-200/80">${escapeHtml(p.note)}</span>` : ''}
+                  </div>
+                  <div class="flex items-center gap-3 mt-1 text-[11px] text-slate-500 tabular-nums">
+                    <span>代理: ¥${formatUnitPrice(p.agent / div)}</span>
+                    <span>终端: ¥${formatUnitPrice(p.factory / div)}</span>
+                  </div>
+                </div>
+                <div class="text-right shrink-0">
+                  <div class="text-base font-bold tabular-nums ${belowFloor ? 'text-rose-600' : 'text-blue-700'}">¥${formatUnitPrice(curPrice)}</div>
+                  ${belowFloor ? '<div class="text-[10px] text-rose-500">低于代理价</div>' : `<div class="text-[10px] text-slate-400">${taxLabel}/pcs</div>`}
+                </div>
+              </div>
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  ${pkgCount > 1 ? `<button type="button" onclick="openCompareModal('${escapeHtml(p.name).replace(/'/g, "\\'")}')" class="text-[11px] font-semibold text-indigo-700 bg-indigo-50 border border-indigo-200 px-2 py-1 rounded-lg">对比 ${pkgCount} 种封装</button>` : ''}
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <button type="button" onclick="copySingleQuote('finished','${p.id}')" class="px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-medium text-slate-600 bg-white">复制</button>
+                  <button type="button" onclick="addToCart('finished','${p.id}',1000)" class="px-3 py-1.5 rounded-lg text-xs font-semibold ${inCartItem ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-blue-600 text-white'}">
+                    ${inCartItem ? `已加 ${inCartItem.qty}` : '+ 报价'}
+                  </button>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      } else {
+        tbody.innerHTML = pageItems.map(w => {
+          const curPrice = computeWaferQuotePrice(w);
+          const belowFloor = isBelowAgentFloor(w, curPrice, 'wafer');
+          const inCartItem = state.cart.find(c => c.type === 'wafer' && c.id === w.id);
+          return `
+            <tr class="hover:bg-blue-50/40 transition-colors">
+              <td class="py-3 px-4">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="font-bold text-slate-900">${escapeHtml(w.die)}</span>
+                  ${w.note ? `<span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 text-[10px] font-medium border border-amber-200/80">${escapeHtml(w.note)}</span>` : ''}
+                </div>
+              </td>
+              <td class="py-3 px-3">
+                <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-xs font-medium">${escapeHtml(w.match || '-')}</span>
+              </td>
+              <td class="py-3 px-3 text-right tabular-nums text-slate-600">¥${formatUnitPrice(w.price / div)}</td>
+              <td class="py-3 px-3 text-right tabular-nums">
+                <div class="font-bold text-base ${belowFloor ? 'text-rose-600' : 'text-blue-700'}">¥${formatUnitPrice(curPrice)}</div>
+                ${belowFloor ? '<div class="text-[10px] text-rose-500 font-medium">低于管芯标准价</div>' : ''}
+              </td>
+              <td class="py-3 px-4 text-right">
+                <div class="inline-flex items-center gap-1.5">
+                  <button type="button" onclick="copySingleQuote('wafer','${w.id}')" title="复制单条报价" class="p-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-slate-500 hover:text-slate-800 transition-colors">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                  </button>
+                  <button type="button" onclick="addToCart('wafer','${w.id}',1000)" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${inCartItem ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100' : 'bg-blue-600 text-white hover:bg-blue-700 shadow-xs'}">
+                    ${inCartItem ? `已加 (${inCartItem.qty})` : '+ 加入报价'}
+                  </button>
+                </div>
+              </td>
+            </tr>
+          `;
+        }).join('');
+
+        mobileList.innerHTML = pageItems.map(w => {
+          const curPrice = computeWaferQuotePrice(w);
+          const belowFloor = isBelowAgentFloor(w, curPrice, 'wafer');
+          const inCartItem = state.cart.find(c => c.type === 'wafer' && c.id === w.id);
+          return `
+            <div class="p-3.5 hover:bg-slate-50/60 space-y-2.5">
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="font-bold text-slate-900 text-sm">${escapeHtml(w.die)}</span>
+                    ${w.note ? `<span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 text-[10px] border border-amber-200/80">${escapeHtml(w.note)}</span>` : ''}
+                  </div>
+                  <div class="text-[11px] text-slate-500 mt-1">对应成品：${escapeHtml(w.match || '-')}</div>
+                </div>
+                <div class="text-right shrink-0">
+                  <div class="text-base font-bold tabular-nums ${belowFloor ? 'text-rose-600' : 'text-blue-700'}">¥${formatUnitPrice(curPrice)}</div>
+                  <div class="text-[10px] text-slate-400">${taxLabel}/pcs</div>
+                </div>
+              </div>
+              <div class="flex items-center justify-end gap-1.5">
+                <button type="button" onclick="copySingleQuote('wafer','${w.id}')" class="px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-medium text-slate-600 bg-white">复制</button>
+                <button type="button" onclick="addToCart('wafer','${w.id}',1000)" class="px-3 py-1.5 rounded-lg text-xs font-semibold ${inCartItem ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-blue-600 text-white'}">
+                  ${inCartItem ? `已加 ${inCartItem.qty}` : '+ 报价'}
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // Pagination info
+      document.getElementById('page-info').textContent = `显示第 ${startIdx + 1} - ${Math.min(startIdx + state.pageSize, total)} 条（共 ${total} 条）`;
+      document.getElementById('page-num').textContent = `${state.page} / ${totalPages}`;
+      document.getElementById('btn-prev-page').disabled = state.page <= 1;
+      document.getElementById('btn-next-page').disabled = state.page >= totalPages;
+    }
+
+    function buildCartHTML(isMobile) {
+      let totalQty = 0;
+      let totalAmt = 0;
+      state.cart.forEach(item => {
+        const unit = computeCartItemUnitPrice(item);
+        const qty = Number(item.qty) || 0;
+        totalQty += qty;
+        totalAmt += unit * qty;
+      });
+
+      const itemsHtml = state.cart.length === 0
+        ? `
+          <div class="py-12 px-4 text-center">
+            <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="12" y1="18" x2="12" y2="12"></line><line x1="9" y1="15" x2="15" y2="15"></line></svg>
+            </div>
+            <p class="text-sm font-medium text-slate-700">报价单还是空的</p>
+            <p class="text-xs text-slate-400 mt-1">在左侧点击“+ 加入报价”即可生成多型号报价单</p>
+          </div>
+        `
+        : state.cart.map(item => {
+            const unit = computeCartItemUnitPrice(item);
+            const qty = Number(item.qty) || 0;
+            const sub = unit * qty;
+            const isOverridden = item.overridePrice !== null && item.overridePrice !== undefined;
+            const belowFloor = isBelowAgentFloor(item, unit, item.type);
+            return `
+              <div class="p-3 bg-slate-50/80 rounded-xl border ${belowFloor ? 'border-rose-200 bg-rose-50/40' : 'border-slate-200/70'} space-y-2">
+                <div class="flex items-start justify-between gap-2">
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold ${item.type === 'wafer' ? 'bg-purple-100 text-purple-700' : 'bg-blue-100 text-blue-700'}">${item.type === 'wafer' ? '管芯' : '成品'}</span>
+                      <span class="font-bold text-slate-900 text-sm">${escapeHtml(item.name)}</span>
+                    </div>
+                    <div class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(item.pkg)}</div>
+                  </div>
+                  <button type="button" onclick="removeFromCart('${item.type}','${item.id}')" class="text-slate-400 hover:text-rose-600 p-1 rounded-md" title="移除">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                  </button>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2">
+                  <div>
+                    <label class="text-[10px] text-slate-500 flex items-center justify-between">
+                      <span>单价(¥)</span>
+                      ${isOverridden ? `<button type="button" onclick="resetCartOverridePrice('${item.type}','${item.id}')" class="text-blue-600 hover:underline">恢复标准</button>` : ''}
+                    </label>
+                    <input type="number" step="0.0001" min="0" value="${isOverridden ? item.overridePrice : formatUnitPrice(unit)}" onchange="updateCartOverridePrice('${item.type}','${item.id}', this.value)" class="mt-0.5 w-full px-2 py-1 text-xs font-bold rounded-lg bg-white border ${belowFloor ? 'border-rose-300 text-rose-600' : 'border-slate-200 text-slate-900'} tabular-nums focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                  </div>
+                  <div>
+                    <label class="text-[10px] text-slate-500">数量(pcs)</label>
+                    <input type="number" step="100" min="1" value="${qty}" onchange="updateCartQty('${item.type}','${item.id}', this.value)" class="mt-0.5 w-full px-2 py-1 text-xs font-bold rounded-lg bg-white border border-slate-200 text-slate-900 tabular-nums focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                  </div>
+                </div>
+
+                <div class="flex items-center justify-between gap-2 pt-0.5">
+                  <div class="flex items-center gap-1">
+                    ${[1000, 5000, 10000, 50000].map(q => `
+                      <button type="button" onclick="setCartQtyPreset('${item.type}','${item.id}',${q})" class="px-1.5 py-0.5 rounded text-[10px] font-medium border ${qty === q ? 'bg-slate-800 text-white border-slate-800' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'}">${q/1000}K</button>
+                    `).join('')}
+                  </div>
+                  <div class="text-right">
+                    <span class="text-[11px] text-slate-400">小计 </span>
+                    <span class="text-sm font-bold text-slate-900 tabular-nums">¥${formatMoney(sub)}</span>
+                  </div>
+                </div>
+                ${belowFloor ? '<div class="text-[10px] text-rose-600 font-medium">⚠ 低于标准代理/管芯价，请按权限流程审批</div>' : ''}
+              </div>
+            `;
+          }).join('');
+
+      return `
+        <div class="px-4 py-3.5 bg-slate-900 text-white flex items-center justify-between gap-2 shrink-0">
+          <div class="flex items-center gap-2 min-w-0">
+            <svg class="w-5 h-5 text-blue-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
+            <div class="min-w-0">
+              <div class="text-sm font-bold truncate">快捷报价单 <span class="text-amber-300 tabular-nums">(${state.cart.length})</span></div>
+              <div class="text-[11px] text-slate-400 truncate">${escapeHtml(getTierLabel())}</div>
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            ${state.cart.length > 0 ? `<button type="button" onclick="openClearModal()" class="text-[11px] text-slate-300 hover:text-rose-300 px-2 py-1 rounded-md hover:bg-slate-800 transition-colors">清空</button>` : ''}
+            ${isMobile ? `<button type="button" onclick="closeMobileCart()" class="p-1 text-slate-400 hover:text-white"><svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>` : ''}
+          </div>
+        </div>
+
+        <div class="p-3 border-b border-slate-100 bg-slate-50/70 grid grid-cols-2 gap-2 shrink-0">
+          <input type="text" placeholder="客户名称 (选填)" value="${escapeHtml(state.quoteMeta.customerName)}" oninput="updateQuoteMeta('customerName', this.value)" class="px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          <input type="text" placeholder="联系人/电话 (选填)" value="${escapeHtml(state.quoteMeta.contact)}" oninput="updateQuoteMeta('contact', this.value)" class="px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          <input type="text" placeholder="有效期 (如 7天)" value="${escapeHtml(state.quoteMeta.validDays)}" oninput="updateQuoteMeta('validDays', this.value)" class="px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          <input type="text" placeholder="交期/备注 (选填)" value="${escapeHtml(state.quoteMeta.note)}" oninput="updateQuoteMeta('note', this.value)" class="px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+
+        <div class="flex-1 overflow-y-auto scrollbar-thin p-3 space-y-2.5">
+          ${itemsHtml}
+        </div>
+
+        <div class="p-3.5 border-t border-slate-200 bg-white space-y-2.5 shrink-0">
+          <div class="flex items-end justify-between">
+            <div class="text-xs text-slate-500">
+              总计数量：<span class="font-semibold text-slate-800 tabular-nums">${totalQty.toLocaleString()}</span> pcs
+            </div>
+            <div class="text-right">
+              <div class="text-[11px] text-slate-500">报价总额 (${state.taxMode === 'incl' ? '含税' : '未税参考'})</div>
+              <div class="text-xl font-extrabold text-slate-900 tabular-nums leading-tight">¥${formatMoney(totalAmt)}</div>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" onclick="copyFullQuoteText()" class="py-2.5 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition-colors flex items-center justify-center gap-1.5">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+              <span>复制报价文本</span>
+            </button>
+            <button type="button" onclick="exportQuoteCSV()" class="py-2.5 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold shadow-sm transition-colors flex items-center justify-center gap-1.5">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+              <span>导出 CSV</span>
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderCarts() {
+      document.getElementById('desktop-cart-root').innerHTML = buildCartHTML(false);
+      document.getElementById('mobile-cart-root').innerHTML = buildCartHTML(true);
+
+      let totalAmt = 0;
+      state.cart.forEach(item => {
+        totalAmt += computeCartItemUnitPrice(item) * (Number(item.qty) || 0);
+      });
+      document.getElementById('mobile-cart-badge').textContent = state.cart.length;
+      document.getElementById('mobile-cart-tier').textContent = getTierLabel();
+      document.getElementById('mobile-cart-total').textContent = `¥${formatMoney(totalAmt)}`;
+    }
+
+    function renderAll() {
+      updateHeaderBadges();
+      renderFilterControls();
+      renderResults();
+      renderCarts();
+    }
+
+    // Boot
+    loadPersistedState();
+    renderAll();
+  </script>
+</body>
+</html>
